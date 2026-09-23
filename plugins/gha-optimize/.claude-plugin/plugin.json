@@ -1,0 +1,10 @@
+{
+  "name": "gha-optimize",
+  "description": "Measure and optimize GitHub Actions workflows using real run history from the gh CLI: critical path, runner-minutes, caches, sharding, merge queue",
+  "version": "1.0.0",
+  "author": {
+    "name": "spin-stack"
+  },
+  "license": "MIT",
+  "keywords": ["github-actions", "ci", "performance", "cost"]
+}

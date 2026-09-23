@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ci-tools",
+  "description": "CI/CD tooling plugins for Claude Code",
+  "owner": {
+    "name": "spin-stack"
+  },
+  "plugins": [
+    {
+      "name": "gha-optimize",
+      "description": "Measure and optimize GitHub Actions workflows using real run history from the gh CLI: critical path, runner-minutes, caches, sharding, merge queue",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "productivity",
+      "source": "./plugins/gha-optimize"
+    }
+  ]
+}
