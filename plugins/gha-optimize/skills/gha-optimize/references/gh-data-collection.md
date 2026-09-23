@@ -136,6 +136,8 @@ gh run list \
   --json databaseId,event,conclusion,headBranch,headSha,createdAt,updatedAt,attempt
 ```
 
+An older gh (2.46, Ubuntu's) refuses `attempt` and lists nothing; drop the field there, and count re-runs from the jobs' `run_attempt` instead.
+
 Look especially for multiple runs of the same PR or branch that became obsolete after new pushes. This can justify:
 
 ```yaml

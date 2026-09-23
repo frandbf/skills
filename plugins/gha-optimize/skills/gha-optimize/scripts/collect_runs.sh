@@ -46,8 +46,10 @@ fi
 mkdir -p "$OUT/jobs"
 echo "repo=$REPO limit=$LIMIT jobs_max=$JOBS_MAX out=$OUT" >&2
 
+# No `attempt`: an older gh (2.46, Ubuntu's) does not know the field and refuses the whole list,
+# and nothing downstream reads it.
 ARGS=(run list -R "$REPO" --limit "$LIMIT"
-      --json databaseId,workflowName,workflowDatabaseId,event,status,conclusion,createdAt,startedAt,updatedAt,headBranch,headSha,attempt,displayTitle)
+      --json databaseId,workflowName,workflowDatabaseId,event,status,conclusion,createdAt,startedAt,updatedAt,headBranch,headSha,displayTitle)
 [ -n "$WORKFLOW" ] && ARGS+=(--workflow "$WORKFLOW")
 [ -n "$EVENT" ]    && ARGS+=(--event "$EVENT")
 [ -n "$BRANCH" ]   && ARGS+=(--branch "$BRANCH")
@@ -60,7 +62,7 @@ echo ">> workflows" >&2
 gh api "repos/$REPO/actions/workflows" --paginate --jq '.workflows[] | {id,name,path,state}' | jq -s . > "$OUT/workflows.json" || true
 
 echo ">> branch protection / rulesets (may fail due to permissions; non-blocking)" >&2
-DEFAULT_BRANCH=$(gh repo view -R "$REPO" --json defaultBranchRef --jq .defaultBranchRef.name)
+DEFAULT_BRANCH=$(gh repo view "$REPO" --json defaultBranchRef --jq .defaultBranchRef.name)
 {
   echo '{'
   echo "\"default_branch\": \"$DEFAULT_BRANCH\","
