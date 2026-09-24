@@ -14,6 +14,15 @@
       },
       "category": "productivity",
       "source": "./plugins/gha-optimize"
+    },
+    {
+      "name": "test-audit",
+      "description": "Language-agnostic test value gate and audit: reject low-value or implementation-coupled tests at write time, and prune duplicative tests and the test-only production seams they keep alive",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "development",
+      "source": "./plugins/test-audit"
     }
   ]
 }

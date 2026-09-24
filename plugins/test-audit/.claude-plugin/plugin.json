@@ -1,0 +1,10 @@
+{
+  "name": "test-audit",
+  "description": "Language-agnostic test value gate and audit: reject low-value or implementation-coupled tests at write time, and prune duplicative tests and the test-only production seams they keep alive",
+  "version": "1.0.0",
+  "author": {
+    "name": "spin-stack"
+  },
+  "license": "MIT",
+  "keywords": ["testing", "test-quality", "refactoring", "code-review"]
+}
