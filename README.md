@@ -1,6 +1,6 @@
 # ci-tools — Claude Code plugin marketplace
 
-Contains two plugins:
+Contains three plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes), finds the
@@ -8,6 +8,9 @@ Contains two plugins:
 - **test-audit** — a language-agnostic value bar for tests: gates new tests at write time and audits existing
   suites for low-value, implementation-coupled, or duplicative tests and the test-only production seams they
   keep alive. Includes a campaign mode for pruning a whole subsystem's test surface.
+- **test-performance** — a language-agnostic workflow for making test suites faster and lighter: baseline
+  wall time, import/startup cost, CPU, RSS, and heap growth, fix the real hotspot, and re-measure without
+  losing coverage.
 
 ## Install (Claude Code)
 
@@ -15,6 +18,7 @@ Contains two plugins:
 claude plugin marketplace add spin-stack/skills
 claude plugin install gha-optimize@ci-tools
 claude plugin install test-audit@ci-tools
+claude plugin install test-performance@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -23,6 +27,7 @@ Or inside a Claude Code session:
 /plugin marketplace add spin-stack/skills
 /plugin install gha-optimize@ci-tools
 /plugin install test-audit@ci-tools
+/plugin install test-performance@ci-tools
 ```
 
 Then, in any repository with GitHub Actions:
@@ -41,6 +46,14 @@ For tests, `test-audit` triggers whenever Claude writes, changes, or reviews tes
 
 or ask: "audit the tests in pkg/storage for low-value or duplicated coverage".
 
+`test-performance` only runs when invoked explicitly:
+
+```
+/test-performance:test-performance
+```
+
+for example `/test-performance:test-performance the storage package tests take 90s and 2GB RSS`.
+
 ## Requirements
 
 For **gha-optimize**:
@@ -48,7 +61,8 @@ For **gha-optimize**:
 - `gh` installed and authenticated (`gh auth status`) with read access to the target repo's Actions
 - `jq`, `python3` (standard library only)
 
-**test-audit** has no extra requirements; it uses the target repository's own test runner and tooling.
+**test-audit** and **test-performance** have no extra requirements; they use the target repository's own
+test runner and tooling. `test-performance` uses `/usr/bin/time` for CPU/RSS numbers when available.
 
 ## Layout
 
@@ -67,6 +81,10 @@ plugins/test-audit/
   skills/test-audit/
     SKILL.md                             authoring gate, junk patterns, audit workflow
     CAMPAIGN.md                          whole-subsystem pruning campaign
+plugins/test-performance/
+  .claude-plugin/plugin.json             plugin manifest (bump "version" on every release)
+  skills/test-performance/
+    SKILL.md                             benchmark, diagnose, and fix test-suite hotspots
 ```
 
 ## Validate before pushing
@@ -75,4 +93,5 @@ plugins/test-audit/
 claude plugin validate .
 claude plugin validate ./plugins/gha-optimize
 claude plugin validate ./plugins/test-audit
+claude plugin validate ./plugins/test-performance
 ```

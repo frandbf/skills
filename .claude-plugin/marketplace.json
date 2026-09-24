@@ -23,6 +23,15 @@
       },
       "category": "development",
       "source": "./plugins/test-audit"
+    },
+    {
+      "name": "test-performance",
+      "description": "Language-agnostic test-suite performance: measure wall time, import/startup cost, CPU, RSS, and heap growth, then fix the real hotspot without losing coverage",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "development",
+      "source": "./plugins/test-performance"
     }
   ]
 }
