@@ -27,10 +27,11 @@ one lane.
 
 ## 3. Read-only ledger per lane
 
-Give each lane to its own read-only agent. The agent reads every assigned test
-in full, including parameter tables. It also reads the production owners and
-their entry points, callers, history, and CI routing. Each test declaration
-goes into a written **ledger** with one mark. A parameterized or table-driven test (`it.each`, `@pytest.mark.parametrize`,
+Assign each lane to a separate read-only review when parallel agents are
+available; otherwise process the lanes serially without overlapping edits. The
+reviewer reads every assigned test in full, including parameter tables, and
+also reads the production owners, entry points, callers, history, and CI
+routing. Each test declaration goes into a written **ledger** with one mark. A parameterized or table-driven test (`it.each`, `@pytest.mark.parametrize`,
 Go table tests, JUnit `@ParameterizedTest`, and similar) is one declaration
 unless its rows need different marks; then mark each row.
 

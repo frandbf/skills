@@ -161,8 +161,8 @@ slow suites through whatever remote or CI path the repository prescribes.
    matching what CI will require for this change.
 5. Inspect `git diff --numstat`; report production/tooling separately from
    tests and test support.
-6. After final audit edits, run a code review of the diff (for example
-   `/code-review`) before handing off.
+6. After final audit edits, obtain an independent review of the diff using the
+   host's available review workflow before handing off.
 
 ## Landing and continuation
 

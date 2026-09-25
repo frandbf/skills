@@ -27,7 +27,7 @@ P7 add shards
 P8 change runner infrastructure
 ```
 
-Files in this skill. The working directory is the user's repository, not the skill directory, so always invoke them by absolute path. When installed as a plugin, `${CLAUDE_PLUGIN_ROOT}` points at the plugin root and the skill lives at `${CLAUDE_PLUGIN_ROOT}/skills/gha-optimize/`; if that variable is empty, resolve the paths below relative to this `SKILL.md` instead:
+Files in this skill. The working directory is the user's repository, not the skill directory, so always invoke them by absolute path. Set `SKILL_DIR` to the absolute directory containing this `SKILL.md`, using the skill path supplied by the host. In Claude Code it is normally `${CLAUDE_PLUGIN_ROOT}/skills/gha-optimize`; in Codex use the installed skill's directory. Do not assume a host-specific environment variable exists.
 
 - `references/directive.md` — full principles per area (why, criteria, cost models). Read the relevant section when diagnosing that area.
 - `references/gh-data-collection.md` — detailed `gh` commands, branch protection, merge queue, flakes, A/B comparison.
@@ -74,10 +74,10 @@ Source priority: real Actions history > job/step logs and timings > YAML > repo 
 
 ```bash
 command -v gh && gh auth status && gh repo view --json nameWithOwner
-"${CLAUDE_PLUGIN_ROOT}"/skills/gha-optimize/scripts/collect_runs.sh -n 100 -j 60 -o /tmp/gha-data          # all events
-"${CLAUDE_PLUGIN_ROOT}"/skills/gha-optimize/scripts/collect_runs.sh -e pull_request -n 100 -o /tmp/gha-pr   # or per event
-python3 "${CLAUDE_PLUGIN_ROOT}"/skills/gha-optimize/scripts/gha_metrics.py /tmp/gha-data --event pull_request
-python3 "${CLAUDE_PLUGIN_ROOT}"/skills/gha-optimize/scripts/gha_metrics.py /tmp/gha-data --event merge_group
+"$SKILL_DIR/scripts/collect_runs.sh" -n 100 -j 60 -o /tmp/gha-data          # all events
+"$SKILL_DIR/scripts/collect_runs.sh" -e pull_request -n 100 -o /tmp/gha-pr   # or per event
+python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event pull_request
+python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event merge_group
 ```
 
 Rules:
@@ -214,8 +214,8 @@ One hypothesis per PR. Don't mix runner migration, cache redesign, job consolida
 Never declare success based on the run of the PR that introduces the change. Compare equivalent populations (same event, workflow, runner type):
 
 ```bash
-"${CLAUDE_PLUGIN_ROOT}"/skills/gha-optimize/scripts/collect_runs.sh -e pull_request -n 100 -j 80 -o /tmp/gha-ab
-python3 "${CLAUDE_PLUGIN_ROOT}"/skills/gha-optimize/scripts/gha_metrics.py /tmp/gha-ab --split-at 2026-09-22T00:00:00Z   # merge time of the change
+"$SKILL_DIR/scripts/collect_runs.sh" -e pull_request -n 100 -j 80 -o /tmp/gha-ab
+python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-ab --split-at <merge-time-utc>   # ISO-8601 merge time of the change
 ```
 
 Compare at least `p50`, `p90`, `max`, `runner-minutes`, `flake rate`, `slowest shard`, with ≥ 20 runs on each side. Report in the same format as the baseline.

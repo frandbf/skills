@@ -1,4 +1,4 @@
-# ci-tools — Claude Code plugin marketplace
+# ci-tools — Claude Code and Codex plugin marketplace
 
 Contains three plugins:
 
@@ -54,6 +54,18 @@ or ask: "audit the tests in pkg/storage for low-value or duplicated coverage".
 
 for example `/test-performance:test-performance the storage package tests take 90s and 2GB RSS`.
 
+## Install (Codex)
+
+```bash
+codex plugin marketplace add spin-stack/skills
+codex plugin add gha-optimize@ci-tools
+codex plugin add test-audit@ci-tools
+codex plugin add test-performance@ci-tools
+```
+
+Use the same natural-language requests as above. Invoke `test-performance`
+explicitly in Codex (`$test-performance`) as it is intentionally opt-in.
+
 ## Requirements
 
 For **gha-optimize**:
@@ -67,9 +79,10 @@ test runner and tooling. `test-performance` uses `/usr/bin/time` for CPU/RSS num
 ## Layout
 
 ```
-.claude-plugin/marketplace.json          marketplace catalog
+.claude-plugin/marketplace.json          Claude catalog (also recognized by Codex)
 plugins/gha-optimize/
   .claude-plugin/plugin.json             plugin manifest (bump "version" on every release)
+  plugin.json                            portable Codex/Agent Plugins manifest
   skills/gha-optimize/
     SKILL.md                             procedure, output format, PR acceptance criteria
     references/directive.md              full optimization principles
@@ -78,11 +91,13 @@ plugins/gha-optimize/
     scripts/gha_metrics.py               baseline / A-B metrics
 plugins/test-audit/
   .claude-plugin/plugin.json             plugin manifest (bump "version" on every release)
+  plugin.json                            portable Codex/Agent Plugins manifest
   skills/test-audit/
     SKILL.md                             authoring gate, junk patterns, audit workflow
     CAMPAIGN.md                          whole-subsystem pruning campaign
 plugins/test-performance/
   .claude-plugin/plugin.json             plugin manifest (bump "version" on every release)
+  plugin.json                            portable Codex/Agent Plugins manifest
   skills/test-performance/
     SKILL.md                             benchmark, diagnose, and fix test-suite hotspots
 ```
@@ -94,4 +109,5 @@ claude plugin validate .
 claude plugin validate ./plugins/gha-optimize
 claude plugin validate ./plugins/test-audit
 claude plugin validate ./plugins/test-performance
+./scripts/validate.sh
 ```

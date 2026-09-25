@@ -1,7 +1,6 @@
 ---
 name: test-performance
 description: "Benchmark, diagnose, and optimize test-suite runtime in any language: slow files and tests, import/startup hotspots, CPU and RSS, heap growth, fixture and server lifecycle cost, and slow paths in modular or monorepo suites, without losing coverage."
-disable-model-invocation: true
 ---
 
 # Test Performance
@@ -177,8 +176,8 @@ it.
 - For modular-suite fixes, verify at least one representative package group
   plus the changed gate; measure the packaged artifact if the problem only
   exists there.
-- If dependencies are missing or stale, reinstall with the repository's
-  package manager and retry the exact failed command once.
+- If dependencies are missing or stale, ask before reinstalling with the
+  repository's package manager; then retry the exact failed command once.
 - Use the report format:
 
 ```markdown

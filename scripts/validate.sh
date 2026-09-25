@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Validates the cross-host package structure without changing user settings.
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+plugins=(gha-optimize test-audit test-performance)
+
+for plugin in "${plugins[@]}"; do
+  claude_manifest="$root/plugins/$plugin/.claude-plugin/plugin.json"
+  portable_manifest="$root/plugins/$plugin/plugin.json"
+  skill="$root/plugins/$plugin/skills/$plugin/SKILL.md"
+
+  jq -e --arg name "$plugin" '.name == $name' "$claude_manifest" >/dev/null
+  jq -e --arg name "$plugin" '.name == $name and ."$schema" == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"' "$portable_manifest" >/dev/null
+  test "$(jq -r .version "$claude_manifest")" = "$(jq -r .version "$portable_manifest")"
+  test -f "$skill"
+  awk 'NR == 1 { ok = ($0 == "---") } NR > 1 && NR < 20 && $0 == "---" { end = 1 } END { exit !(ok && end) }' "$skill"
+done
+
+jq -e '.name == "ci-tools" and (.plugins | length == 3)' "$root/.claude-plugin/marketplace.json" >/dev/null
+bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_runs.sh"
+python3 -m py_compile "$root/plugins/gha-optimize/skills/gha-optimize/scripts/gha_metrics.py"
+! rg -F '"${CLAUDE_PLUGIN_ROOT}"/skills/' "$root/plugins" --glob 'SKILL.md'
+
+if command -v claude >/dev/null; then
+  claude plugin validate "$root" >/dev/null
+  for plugin in "${plugins[@]}"; do
+    claude plugin validate "$root/plugins/$plugin" >/dev/null
+  done
+fi
+
+printf 'Cross-host skill validation passed.\n'
