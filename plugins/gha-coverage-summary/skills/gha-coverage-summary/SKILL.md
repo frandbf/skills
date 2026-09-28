@@ -135,7 +135,7 @@ Both write Istanbul's `coverage/coverage-summary.json` with the `json-summary` r
 
 ## Floors
 
-Only when the user asks. Measure first: run the target locally and read the total. Then offer the user numbers below today's total, for example rounded down to the nearest 5, or about 3 points under. Say which option leaves no slack (a floor equal to today's number means any drop fails).
+Only when the user asks. Measure first, and measure what CI will see: run the target in a fresh clone (`git clone -q <repo> <scratch dir>`), not in the working checkout. A working checkout has build outputs, fetched binaries and caches; tests that skip without them run there, and the local total reads higher than CI's. A floor of 85 set against a local 85.7% failed main at 84.7%. Then offer the user numbers below today's total, for example rounded down to the nearest 5, or about 3 points under. Say which option leaves no slack (a floor equal to today's number means any drop fails).
 
 - **Put the gate in the target CI already calls** (`task test`, the package script), so it fails the same way locally. Keep it out of `always()` steps.
 - **Go**: after `go test`,
