@@ -1,7 +1,7 @@
 {
   "name": "gha-coverage-summary",
   "description": "Add local test coverage summaries and retained HTML artifacts to existing GitHub Actions test jobs without PR comments or external coverage services.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": { "name": "spin-stack" },
   "license": "MIT",
   "keywords": ["github-actions", "coverage", "ci", "testing"]
