@@ -1,0 +1,33 @@
+# The gate on every change: scripts/validate.sh, what the README says to run before pushing.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    # The check main's ruleset requires, named Gate in every spin-stack repository.
+    name: Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The script asserts a pattern is absent with `! rg`: without rg that is a "command not
+      # found" the `!` turns into a pass. jq and python3 are on the image.
+      - name: ripgrep
+        run: sudo apt-get install -y --no-install-recommends ripgrep
+
+      - name: Validate
+        run: ./scripts/validate.sh
