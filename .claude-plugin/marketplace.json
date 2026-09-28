@@ -32,6 +32,15 @@
       },
       "category": "development",
       "source": "./plugins/test-performance"
+    },
+    {
+      "name": "gha-coverage-summary",
+      "description": "Add local coverage summaries and retained HTML artifacts to existing GitHub Actions test jobs without PR comments or external coverage services",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "development",
+      "source": "./plugins/gha-coverage-summary"
     }
   ]
 }

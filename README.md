@@ -1,6 +1,6 @@
 # ci-tools — Claude Code and Codex plugin marketplace
 
-Contains three plugins:
+Contains four plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes), finds the
@@ -11,6 +11,8 @@ Contains three plugins:
 - **test-performance** — a language-agnostic workflow for making test suites faster and lighter: baseline
   wall time, import/startup cost, CPU, RSS, and heap growth, fix the real hotspot, and re-measure without
   losing coverage.
+- **gha-coverage-summary** — adds local test-coverage summaries and retained HTML artifacts to existing
+  GitHub Actions test jobs, without PR comments or external coverage services.
 
 ## Install (Claude Code)
 
@@ -19,6 +21,7 @@ claude plugin marketplace add spin-stack/skills
 claude plugin install gha-optimize@ci-tools
 claude plugin install test-audit@ci-tools
 claude plugin install test-performance@ci-tools
+claude plugin install gha-coverage-summary@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -28,6 +31,7 @@ Or inside a Claude Code session:
 /plugin install gha-optimize@ci-tools
 /plugin install test-audit@ci-tools
 /plugin install test-performance@ci-tools
+/plugin install gha-coverage-summary@ci-tools
 ```
 
 Then, in any repository with GitHub Actions:
@@ -61,10 +65,12 @@ codex plugin marketplace add spin-stack/skills
 codex plugin add gha-optimize@ci-tools
 codex plugin add test-audit@ci-tools
 codex plugin add test-performance@ci-tools
+codex plugin add gha-coverage-summary@ci-tools
 ```
 
 Use the same natural-language requests as above. Invoke `test-performance`
-explicitly in Codex (`$test-performance`) as it is intentionally opt-in.
+explicitly in Codex (`$test-performance`) as it is intentionally opt-in. For coverage,
+invoke `$gha-coverage-summary` or ask to add a GitHub Actions coverage summary.
 
 ## Requirements
 
@@ -100,6 +106,11 @@ plugins/test-performance/
   plugin.json                            portable Codex/Agent Plugins manifest
   skills/test-performance/
     SKILL.md                             benchmark, diagnose, and fix test-suite hotspots
+plugins/gha-coverage-summary/
+  .claude-plugin/plugin.json             Claude Code manifest
+  plugin.json                            portable Codex/Agent Plugins manifest
+  skills/gha-coverage-summary/
+    SKILL.md                             local coverage summary and artifact workflow
 ```
 
 ## Validate before pushing
@@ -109,5 +120,6 @@ claude plugin validate .
 claude plugin validate ./plugins/gha-optimize
 claude plugin validate ./plugins/test-audit
 claude plugin validate ./plugins/test-performance
+claude plugin validate ./plugins/gha-coverage-summary
 ./scripts/validate.sh
 ```
