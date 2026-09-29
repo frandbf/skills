@@ -41,6 +41,15 @@
       },
       "category": "development",
       "source": "./plugins/gha-coverage-summary"
+    },
+    {
+      "name": "kiss-yagni-review",
+      "description": "Review code for unnecessary complexity using KISS, YAGNI, and Dave Cheney’s design principles.",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "development",
+      "source": "./plugins/kiss-yagni-review"
     }
   ]
 }

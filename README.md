@@ -1,6 +1,6 @@
 # ci-tools — Claude Code and Codex plugin marketplace
 
-Contains four plugins:
+Contains five plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes), finds the
@@ -14,6 +14,10 @@ Contains four plugins:
 - **gha-coverage-summary** — adds local test-coverage summaries and retained HTML artifacts to existing
   GitHub Actions test jobs, without PR comments or external coverage services.
 
+- **kiss-yagni-review** — reviews unnecessary complexity using KISS, YAGNI, and Dave Cheney’s
+  design principles, with Go guidance for state and goroutine ownership. Produces evidence-backed
+  proposals and applies changes only when requested.
+
 ## Install (Claude Code)
 
 ```bash
@@ -22,6 +26,7 @@ claude plugin install gha-optimize@ci-tools
 claude plugin install test-audit@ci-tools
 claude plugin install test-performance@ci-tools
 claude plugin install gha-coverage-summary@ci-tools
+claude plugin install kiss-yagni-review@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -32,6 +37,7 @@ Or inside a Claude Code session:
 /plugin install test-audit@ci-tools
 /plugin install test-performance@ci-tools
 /plugin install gha-coverage-summary@ci-tools
+/plugin install kiss-yagni-review@ci-tools
 ```
 
 Then, in any repository with GitHub Actions:
@@ -66,11 +72,25 @@ codex plugin add gha-optimize@ci-tools
 codex plugin add test-audit@ci-tools
 codex plugin add test-performance@ci-tools
 codex plugin add gha-coverage-summary@ci-tools
+codex plugin add kiss-yagni-review@ci-tools
 ```
 
 Use the same natural-language requests as above. Invoke `test-performance`
 explicitly in Codex (`$test-performance`) as it is intentionally opt-in. For coverage,
 invoke `$gha-coverage-summary` or ask to add a GitHub Actions coverage summary.
+
+## KISS / YAGNI review
+
+After installation, invoke with a concrete scope:
+
+- Codex: `$kiss-yagni-review review the staged diff`
+- Claude Code: `/kiss-yagni-review:kiss-yagni-review review the staged diff`
+
+The same skill and bundled references run in both hosts, without MCP dependencies
+or host-specific tool names. See the [skill](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md)
+and [Cheney criteria and source](plugins/kiss-yagni-review/skills/kiss-yagni-review/references/dave-cheney.md).
+Skill format and invocation: [OpenAI documentation](https://learn.chatgpt.com/docs/build-skills)
+and [Claude Code documentation](https://code.claude.com/docs/en/skills).
 
 ## Requirements
 
@@ -113,6 +133,9 @@ plugins/gha-coverage-summary/
     SKILL.md                             local coverage summary and artifact workflow
 ```
 
+The `kiss-yagni-review` plugin follows the same layout: manifests at its root and
+`skills/kiss-yagni-review/` containing `SKILL.md` and `references/`.
+
 ## Validate before pushing
 
 ```bash
@@ -121,5 +144,6 @@ claude plugin validate ./plugins/gha-optimize
 claude plugin validate ./plugins/test-audit
 claude plugin validate ./plugins/test-performance
 claude plugin validate ./plugins/gha-coverage-summary
+claude plugin validate ./plugins/kiss-yagni-review
 ./scripts/validate.sh
 ```
