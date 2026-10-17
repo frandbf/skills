@@ -44,7 +44,7 @@
     },
     {
       "name": "kiss-yagni-review",
-      "description": "Review code for unnecessary complexity using KISS, YAGNI, and Dave Cheney’s design principles, replacing hand-rolled code with the standard library or well-known libraries",
+      "description": "Review code for unnecessary complexity using KISS, YAGNI, and Dave Cheney’s design principles, replacing hand-rolled code with the standard library or well-known libraries, with findings verified against the repository’s own review rules",
       "author": {
         "name": "spin-stack"
       },

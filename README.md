@@ -19,7 +19,9 @@ Contains five plugins:
   module already has (stdlib first, then what `go.mod` lists, then a well-known library only when it
   pays for itself). Runs `go fix -diff` on Go 1.26+ for the mechanical cases, carries a Go catalog
   of replacements with minimum versions, reports net lines removed per finding, and applies changes
-  only when requested.
+  only when requested. Loads the repository's own rules first (`CLAUDE.md`, `REVIEW.md`, linter
+  configuration), sizes the review to the risk of the change, reports only findings that survived an
+  independent verification, and closes a review thread after three rounds.
 
 ## Install (Claude Code)
 
@@ -92,7 +94,9 @@ After installation, invoke with a concrete scope:
 The same skill and bundled references run in both hosts, without MCP dependencies
 or host-specific tool names. See the [skill](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md),
 the [Cheney criteria and source](plugins/kiss-yagni-review/skills/kiss-yagni-review/references/dave-cheney.md),
-and the [Go standard-library replacement catalog](plugins/kiss-yagni-review/skills/kiss-yagni-review/references/go-stdlib-replacements.md).
+the [Go standard-library replacement catalog](plugins/kiss-yagni-review/skills/kiss-yagni-review/references/go-stdlib-replacements.md),
+and the [repository context, risk tier and rounds reference](plugins/kiss-yagni-review/skills/kiss-yagni-review/references/review-context.md),
+which includes a `REVIEW.md` template for code owners.
 Skill format and invocation: [OpenAI documentation](https://learn.chatgpt.com/docs/build-skills)
 and [Claude Code documentation](https://code.claude.com/docs/en/skills).
 

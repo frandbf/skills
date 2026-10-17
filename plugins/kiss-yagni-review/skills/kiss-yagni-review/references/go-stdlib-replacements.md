@@ -1,6 +1,6 @@
 # Go: code the standard library already wrote
 
-Use this during the reuse pass (SKILL.md step 4). Each row is a pattern that shows up hand-rolled in reviews, the standard library call that deletes it, the Go version that introduced the call, and the `go fix` analyzer that finds it mechanically when one exists. "Version" is the minimum `go` directive in `go.mod`; `go vet`'s `stdversion` check (run by `go test` since Go 1.27) fails on a symbol newer than that directive, so check the directive before proposing a row.
+Use this during the reuse pass (SKILL.md step 5). Each row is a pattern that shows up hand-rolled in reviews, the standard library call that deletes it, the Go version that introduced the call, and the `go fix` analyzer that finds it mechanically when one exists. "Version" is the minimum `go` directive in `go.mod`; `go vet`'s `stdversion` check (run by `go test` since Go 1.27) fails on a symbol newer than that directive, so check the directive before proposing a row.
 
 Verify every row before proposing it: `go doc <pkg>.<Symbol>` confirms the API exists at the module's version, and the edge cases in the last column must match the hand-rolled code or be covered by a test you add.
 
