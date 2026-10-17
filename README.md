@@ -15,8 +15,11 @@ Contains five plugins:
   GitHub Actions test jobs, without PR comments or external coverage services.
 
 - **kiss-yagni-review** — reviews unnecessary complexity using KISS, YAGNI, and Dave Cheney’s
-  design principles, with Go guidance for state and goroutine ownership. Produces evidence-backed
-  proposals and applies changes only when requested.
+  design principles, and replaces hand-rolled code with the standard library or a dependency the
+  module already has (stdlib first, then what `go.mod` lists, then a well-known library only when it
+  pays for itself). Runs `go fix -diff` on Go 1.26+ for the mechanical cases, carries a Go catalog
+  of replacements with minimum versions, reports net lines removed per finding, and applies changes
+  only when requested.
 
 ## Install (Claude Code)
 
@@ -87,8 +90,9 @@ After installation, invoke with a concrete scope:
 - Claude Code: `/kiss-yagni-review:kiss-yagni-review review the staged diff`
 
 The same skill and bundled references run in both hosts, without MCP dependencies
-or host-specific tool names. See the [skill](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md)
-and [Cheney criteria and source](plugins/kiss-yagni-review/skills/kiss-yagni-review/references/dave-cheney.md).
+or host-specific tool names. See the [skill](plugins/kiss-yagni-review/skills/kiss-yagni-review/SKILL.md),
+the [Cheney criteria and source](plugins/kiss-yagni-review/skills/kiss-yagni-review/references/dave-cheney.md),
+and the [Go standard-library replacement catalog](plugins/kiss-yagni-review/skills/kiss-yagni-review/references/go-stdlib-replacements.md).
 Skill format and invocation: [OpenAI documentation](https://learn.chatgpt.com/docs/build-skills)
 and [Claude Code documentation](https://code.claude.com/docs/en/skills).
 

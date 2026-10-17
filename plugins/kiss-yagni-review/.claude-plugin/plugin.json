@@ -1,7 +1,7 @@
 {
   "name": "kiss-yagni-review",
-  "description": "Review code for unnecessary complexity using KISS, YAGNI, and Dave Cheney’s design principles.",
-  "version": "1.1.0",
+  "description": "Review code for unnecessary complexity using KISS, YAGNI, and Dave Cheney’s design principles, replacing hand-rolled code with the standard library or well-known libraries",
+  "version": "1.2.0",
   "author": {
     "name": "spin-stack"
   },
@@ -11,6 +11,7 @@
     "kiss",
     "yagni",
     "maintainability",
+    "stdlib",
     "go"
   ]
 }

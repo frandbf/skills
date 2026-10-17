@@ -1,6 +1,26 @@
 # KISS and YAGNI smell catalog
 
-Use this list during the KISS and YAGNI passes. These are investigation prompts, not automatic findings. Flag only an evidenced maintenance cost with a simpler design that preserves current requirements and public contracts.
+Use this list during the reuse, KISS, and YAGNI passes. These are investigation prompts, not automatic findings. Flag only an evidenced maintenance cost with a simpler design that preserves current requirements and public contracts.
+
+## Reinvented-wheel smells
+
+Check these before the KISS smells: a block the standard library replaces is deleted, not restructured. The Go catalog with versions and analyzers is [go-stdlib-replacements.md](go-stdlib-replacements.md).
+
+| Smell | What it looks like | Compact move |
+| --- | --- | --- |
+| Hand-rolled search or sort | Loop that returns on match, index-finding loop, `sort.Slice` with a `<` closure | `slices.Contains`, `slices.Index`, `slices.Sort`, `slices.SortFunc` |
+| Hand-rolled min/max/clear | `if a < b` ladders, delete-every-key loops | `min`, `max`, `clear` built-ins |
+| Manual string surgery | `Index` plus two slicings, `HasPrefix` then `TrimPrefix`, `+=` in a loop, `Split` then range | `strings.Cut`, `CutPrefix`, `strings.Builder`, `strings.Lines`, `SplitSeq` |
+| Home-made set or ordered keys | `map[T]bool` plus key-collection loop and a sort | `map[T]struct{}` plus `slices.Sorted(maps.Keys(m))` |
+| Custom error plumbing | String matching on `err.Error()`, custom multi-error, `pkg/errors` for wrapping | `errors.Is`, `errors.As`, `errors.Join`, `%w` |
+| Repeated error checks around writes | `if err != nil` after every `Fprintf` in a sequence | an `errWriter` that records the first failure, or `bufio.Writer` with one `Flush` check |
+| Concurrency boilerplate | `wg.Add(1)`/`go`/`defer wg.Done()`, mutex around a counter, mutex plus `bool` for once, error channel plus first-error dance | `wg.Go`, `atomic.Int64`, `sync.OnceValue`, `errgroup` when present |
+| Manual process lifecycle | Signal channel plus cancel plumbing, `exec` with a hand-rolled kill timer | `signal.NotifyContext`, `exec.CommandContext` |
+| Path and file ceremony | `ioutil`, `Open`+`ReadAll` for a small file, string paths joined with `/`, manual `..` checks | `os.ReadFile`, `filepath.Join`, `os.OpenRoot` |
+| Hand-rolled router | Method `switch` and path splitting inside a handler, or a router dependency used only for that | `http.ServeMux` patterns and `r.PathValue` (1.22) |
+| Test scaffolding | `MkdirTemp` plus `RemoveAll`, env save/restore, `WithCancel` plus `defer cancel()`, sleeps to wait for goroutines | `t.TempDir`, `t.Setenv`, `t.Context`, `testing/synctest` |
+| Stale dependency | A direct dependency whose remaining uses the standard library now covers | delete it and `go mod tidy` |
+| Dependency for a few lines | A new module for a contains loop, three retries, a `Ptr` helper, or padding | keep the copy; "a little copying is better than a little dependency" |
 
 ## KISS smells
 
@@ -36,7 +56,8 @@ Do not flag these as KISS/YAGNI violations just because they add lines:
 - Validation of untrusted input
 - Handling of failure modes that already happen (timeouts, missing files, constraint errors)
 - Explicit module boundaries that match the domain
-- A standard library or well-known repo helper that replaces custom code
+- A standard library call or an already-present dependency that replaces custom code, even when the call site gains a line
+- A new well-known dependency that replaces non-trivial, error-prone code (a parser, retry budgets, rate limiting, a protocol), with the trade-off stated
 - Tests that pin current behavior before a compact rewrite
 - Complexity required by the domain (money rounding, DST, permission matrices)
 
@@ -48,11 +69,12 @@ If the two copies already differ in a way that a shared helper would need flags,
 
 ## Quick net-reduction test
 
-Possible benefits include reducing:
+Every finding carries its net line delta (removed minus added) and whatever it deletes besides lines. Possible benefits include reducing:
 
 - Branches or modes the reader must track
 - Types / interfaces / files that exist only for ceremony
 - Parameters or options with a single live value
 - Layers between the caller and the actual work
+- Direct dependencies, and the supply-chain and upgrade cost that comes with each
 
 A rename can be worthwhile when it resolves demonstrated ambiguity. Formatting alone is usually a nit. State the benefit even when line counts grow.
