@@ -11,6 +11,8 @@ Prints (markdown):
   3. Steps by category (runner setup, checkout, cache restore, install, build, test, upload/cache save, post):
      p50/p90 per job group, and % of job time.
   4. Failures: which jobs fail and how often (flake indicator: same job fails and passes on the same SHA).
+  5. Fail-fast: for runs with a failed job, time to the first failure, runner-minutes the run kept consuming
+     after it, jobs still running at that moment, and which job fails first (references/fail-fast.md).
 
 --split-at splits the population into BEFORE/AFTER (by run createdAt) to validate a change.
 Do not commit the output to the repository.
@@ -86,7 +88,7 @@ def load(outdir):
 # ---------- analysis ----------
 
 def analyze(runs, jobs, label=""):
-    out = {"label": label, "workflows": {}, "job_groups": {}, "steps": {}, "failures": {}}
+    out = {"label": label, "workflows": {}, "job_groups": {}, "steps": {}, "failures": {}, "failfast": {}}
     completed = [r for r in runs if r.get("status") == "completed"]
 
     # superseded: same workflow+event+branch, new run created before the previous one finished
@@ -123,6 +125,12 @@ def analyze(runs, jobs, label=""):
             "cancelled": concl.get("cancelled", 0), "failed": concl.get("failure", 0),
             "superseded": sum(1 for r in lst if r["databaseId"] in superseded),
         }
+
+    # fail-fast: what a failed run kept doing after its first failed job
+    for (wf, ev), lst in sorted(grp.items()):
+        ff = failfast(lst, jobs)
+        if ff:
+            out["failfast"][f"{wf} [{ev}]"] = ff
 
     # jobs & steps
     jg = defaultdict(list)                   # group -> durations
@@ -169,6 +177,39 @@ def analyze(runs, jobs, label=""):
         out["failures"][g] = {"fail": f["fail"], "ok": f["ok"], "flaky_shas": flaky}
     return out
 
+def failfast(lst, jobs):
+    """Runs that contain a failed job (conclusion failure, or cancelled with a failed job inside):
+    time from run start to the first job failure, runner-minutes consumed after that moment,
+    jobs still running at that moment, and which job group fails first."""
+    ttff, waste, alive, first = [], [], [], defaultdict(int)
+    for r in lst:
+        js = jobs.get(r["databaseId"])
+        if not js:
+            continue
+        failed = [j for j in js if j.get("conclusion") == "failure" and j.get("completed_at")]
+        if not failed:
+            continue
+        t_fail = min(ts(j["completed_at"]) for j in failed)
+        start = ts(r.get("startedAt") or r["createdAt"])
+        ttff.append((t_fail - start).total_seconds())
+        first[job_group(min(failed, key=lambda j: ts(j["completed_at"])).get("name", "?"))] += 1
+        after, n_alive = 0.0, 0
+        for j in js:
+            s0, s1 = j.get("started_at"), j.get("completed_at")
+            if not s0 or not s1:
+                continue
+            a, b = ts(s0), ts(s1)
+            if b > t_fail:
+                n_alive += 1
+                after += (b - max(a, t_fail)).total_seconds()
+        waste.append(after / 60); alive.append(n_alive)
+    if not ttff:
+        return None
+    return {"n": len(ttff), "ttff_p50": pct(ttff, 50), "ttff_p90": pct(ttff, 90),
+            "waste_min_mean": sum(waste) / len(waste), "waste_min_total": sum(waste),
+            "alive_mean": sum(alive) / len(alive),
+            "first": ", ".join(f"{g} ×{n}" for g, n in sorted(first.items(), key=lambda kv: -kv[1])[:3])}
+
 # ---------- render ----------
 
 def render(a):
@@ -208,6 +249,13 @@ def render(a):
         for g, f in sorted(a["failures"].items(), key=lambda kv: -kv[1]["fail"]):
             tot = f["fail"] + f["ok"]
             L.append(f"| {g} | {f['fail']} | {f['ok']} | {f['fail']/tot*100:.0f}% | {f['flaky_shas']} |" if tot else f"| {g} | 0 | 0 | - | 0 |")
+    if a["failfast"]:
+        L.append("\n### Fail-fast: what failed runs kept doing after the first failed job\n")
+        L.append("| workflow [event] | failed runs | time to first failure p50 | p90 | runner-min after it, mean | total | jobs still running, mean | fails first |")
+        L.append("|---|---|---|---|---|---|---|---|")
+        for k, f in sorted(a["failfast"].items(), key=lambda kv: -kv[1]["waste_min_total"]):
+            L.append(f"| {k} | {f['n']} | {fmt(f['ttff_p50'])} | {fmt(f['ttff_p90'])} | {f['waste_min_mean']:.1f} | {f['waste_min_total']:.0f} | {f['alive_mean']:.1f} | {f['first']} |")
+        L.append("\n> `runner-min after it` is what fail-fast (references/fail-fast.md) can recover: minutes other jobs of the same run consumed after the first job had already failed.")
     L.append("\n> Read these tables with the caveats in `references/gh-data-collection.md` §9: don't mix events or runner types, and confirm the step classification against real step names (high `other` = adjust the regexes or review by hand).")
     return "\n".join(L)
 

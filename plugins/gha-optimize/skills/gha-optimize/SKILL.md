@@ -13,26 +13,33 @@ Two metrics rule, and every change must state which one it targets:
 
 Core principle: **optimize the critical path, not the YAML**. Do not start with shards, caches, or bigger runners before showing that the bottleneck is there.
 
+Second principle: **a run stops at its first failure**. Every minute a run spends after its first red job is billed and teaches nothing. Every proposal states where the run stops when something fails, and the baseline measures the minutes that run past the first failure today (`references/fail-fast.md`).
+
 Order of attack (deviating requires explicit justification):
 
 ```text
 P0 reliability / flakes / hangs on the critical path
-P1 move non-blocking work off the critical path
-P2 reduce checkout and setup
-P3 remove repeated work
-P4 consolidate short jobs
-P5 optimize toolchain
-P6 balance tests (slowest shard)
-P7 add shards
-P8 change runner infrastructure
+P1 stop the run at the first failure (step order, timeouts, fail-fast, gate, cancel)
+P2 move non-blocking work off the critical path
+P3 reduce checkout and setup
+P4 remove repeated work; run only what the change can affect
+P5 consolidate short jobs (parallel steps make this cheap)
+P6 optimize toolchain
+P7 balance tests (slowest shard)
+P8 add shards
+P9 change runner infrastructure (arm64, slim, larger)
 ```
+
+Each job is billed in whole minutes rounded up, so a job's count is a cost in itself; a parallel step inside a job costs nothing extra (`references/platform.md`).
 
 Files in this skill. The working directory is the user's repository, not the skill directory, so always invoke them by absolute path. Set `SKILL_DIR` to the absolute directory containing this `SKILL.md`, using the skill path supplied by the host. In Claude Code it is normally `${CLAUDE_PLUGIN_ROOT}/skills/gha-optimize`; in Codex use the installed skill's directory. Do not assume a host-specific environment variable exists.
 
 - `references/directive.md` — full principles per area (why, criteria, cost models). Read the relevant section when diagnosing that area.
 - `references/gh-data-collection.md` — detailed `gh` commands, branch protection, merge queue, flakes, A/B comparison.
+- `references/fail-fast.md` — the layers that stop a run at its first failure: step order, timeouts, matrix `fail-fast`, gate before fan-out, cancel step, summary job, change-based skipping.
+- `references/platform.md` — what the platform offers as of October 2026 and how it moves the cost model: parallel steps, `queue: max`, prices and runner types, cache and artifact changes.
 - `scripts/collect_runs.sh` — downloads runs + jobs + steps to JSON (read-only).
-- `scripts/gha_metrics.py` — computes p50/p90/max, runner-minutes, per-phase breakdown, superseded runs, flake indicators.
+- `scripts/gha_metrics.py` — computes p50/p90/max, runner-minutes, per-phase breakdown, superseded runs, flake indicators, and the fail-fast table (time to first failure, runner-minutes after it).
 
 ---
 
@@ -54,8 +61,10 @@ Read `.github/workflows/*.yml`, reusable workflows (`workflow_call`), composite 
 Build a **job table** per event with these columns:
 
 ```text
-job | event(s) | needs | matrix/shards | runs-on | timeout-minutes | concurrency | checkout (fetch-depth, filter, sparse) | caches (key) | artifacts | classification
+job | event(s) | needs | matrix/shards (fail-fast) | runs-on | timeout-minutes | concurrency | checkout (fetch-depth, filter, sparse) | caches (key) | artifacts | sequential steps that could overlap | classification
 ```
+
+Note the runner version where self-hosted runners are in use: the parallel-step syntax and recent cache changes need a recent `actions/runner` (`references/platform.md`).
 
 Classify each job as `required | blocking | parallel | post-merge | informational`. A job is *blocking* if others depend on it via `needs`, even if it is not required. Always distinguish a **slow job** from a **job on the critical path**: a 20 s job that blocks 20 shards matters more than a 5 min job running in parallel at the end.
 
@@ -109,6 +118,9 @@ setup time per shard vs test execution time per shard
 slowest shard p50 / p90
 cancelled / superseded run rate
 failure rate, flake indicators
+time to first failure p50 / p90 (failed runs)
+runner-minutes consumed after the first failure (mean, total) and jobs still running at that moment
+jobs per run × 1 minute (the rounding floor of the bill)
 ```
 
 Don't rely on total workflow duration alone: a workflow that stays at 5 min while the number of tests grew is a real efficiency gain.
@@ -131,6 +143,9 @@ Go through this checklist in order; for each area, read the indicated section of
 | Area | Signal in the data | Directive |
 |---|---|---|
 | Reliability | high fail rate, SHAs with fail+success, timeouts, stalls | §3, §4 Network, §17 |
+| Work after the first failure | fail-fast table: runner-minutes after the first failure > 0, jobs still running, `fail-fast: false`, `timeout-minutes` absent or ≫ p90, summary job with `if: always()` that does not read `needs.*.result` | `references/fail-fast.md` |
+| Sequential steps that could overlap | toolchain setup, `docker pull`, `apt`, cache restore, uploads one after another in the same job; a service started with `&` or `-d` plus a sleep loop | `references/platform.md`, parallel steps |
+| Full suite on every change | tests of every package on a docs-only or single-package change; required workflows with `paths` filters (checks stay pending) | `references/fail-fast.md` §6 |
 | Non-blocking work in required path | uploads/cache save/reporting in required jobs | §3 |
 | Checkout | checkout > ~15 s, `fetch-depth: 0` without using history, monorepo without sparse | §4 |
 | Network without timeout/retry | git fetch / registry / apt / docker pull / artifact download without `timeout-minutes` or retry | §4 |
@@ -144,9 +159,9 @@ Go through this checklist in order; for each area, read the indicated section of
 | Toolchain | CPU dominated by compiler/typechecker/linter/bundler/test runner with a much faster alternative | §12 |
 | Stale runs | superseded > 0, old runs alive after new pushes | §13 |
 | Merge queue | `merge_group` with a different critical path or work duplicated with PR | §14 |
-| Runners | only after identifying the limiting resource (CPU / disk / network / startup / install / cache / test) | §15 |
+| Runners | only after identifying the limiting resource (CPU / disk / network / startup / install / cache / test) | §15, `references/platform.md` prices |
 
-Anti-patterns that require justification (not automatically wrong): `fetch-depth: 0` everywhere; `actions/cache` without a benchmark; caching `node_modules` with a highly mutable lockfile; `apt install` in every shard; installing the whole monorepo for one package; full migrations per shard; many jobs under 60 s; artifact uploads in required checks; cache writes before releasing the merge; more shards when setup > test time; one test file dominating a shard; no timeouts on git/registry/network; old runs still running after new commits.
+Anti-patterns that require justification (not automatically wrong): `fetch-depth: 0` everywhere; `actions/cache` without a benchmark; caching `node_modules` with a highly mutable lockfile; `apt install` in every shard; installing the whole monorepo for one package; full migrations per shard; many jobs under 60 s; artifact uploads in required checks; cache writes before releasing the merge; more shards when setup > test time; one test file dominating a shard; no timeouts on git/registry/network; old runs still running after new commits; `fail-fast: false` on a required matrix; `continue-on-error` on a required step; a summary job that passes when a dependency failed; `timeout-minutes` missing or at the 360 default; expensive steps before cheap, frequently failing ones; `paths` filters on a required workflow; a background process started with `&` or `-d` and a sleep loop.
 
 ### Phase 6 — Proposals (mandatory format)
 
@@ -199,12 +214,15 @@ One hypothesis per PR. Don't mix runner migration, cache redesign, job consolida
 - [ ] Invariants preserved: correctness, necessary coverage, determinism, security, reproducibility. No required check removed, no assertions relaxed.
 - [ ] No new flakes: worker/state reuse only with explicit opt-in and teardown.
 - [ ] Every network operation (fetch, registry, apt, docker pull, artifact download) has `timeout-minutes` and/or retry with backoff.
-- [ ] No new job lacks `timeout-minutes`.
+- [ ] No new job lacks `timeout-minutes`, and every timeout is about two to three times the job's measured p90, not the 360 default.
+- [ ] The run stops at the first failure: cheap and frequently failing steps come first; required matrices keep `fail-fast`; a summary job reads `needs.*.result` and fails on failure, cancellation, or an unexpected skip; a cancel step, if any, grants `actions: write` to that job only and never where untrusted code runs.
+- [ ] Background and `parallel` steps are waited for where their result is needed, nothing in a group writes the same path or port, and the runner fleet supports the syntax.
+- [ ] Required workflows carry no `paths` filters; change-based skipping happens with a job-level `if` so the required check still reports.
 - [ ] Non-blocking work (uploads, cache save, reporting) is outside the required path or does not block it.
 - [ ] `concurrency` + `cancel-in-progress` only where cancelling earlier runs is semantically safe (never on deploy/publish jobs without analysis).
 - [ ] Minimal checkout compatible with the task (`fetch-depth`, `filter: blob:none`, sparse), with justification if history is needed.
 - [ ] Every new or retained cache has a data-backed `rebuild − restore` justification; caches with `restore ≥ rebuild` are removed.
-- [ ] Third-party actions referenced by immutable version (SHA or pinned tag per repo policy); `permissions:` not broadened.
+- [ ] Third-party actions referenced by immutable version (SHA or pinned tag per repo policy); `permissions:` not broadened beyond the one job that needs `actions: write` for a cancel.
 - [ ] Merge queue measured separately if the repo uses one; critical computation is not moved out of it to game metrics.
 - [ ] PR description includes: baseline (n runs, p50/p90), expected impact, validation plan, and how to revert.
 - [ ] If coding agents modify the repo: required guardrails (test file size limits, lint for unsafe patterns, workflow conventions) live in AGENTS.md/skills/linters, not only in someone's head.
@@ -268,9 +286,10 @@ Before proposing or modifying any workflow, answer:
 4. How much is setup and how much is real execution?
 5. What work is repeated?
 6. What work can leave the critical path?
-7. What work can be removed?
+7. What work can be removed, or skipped because the change cannot affect it?
 8. What work can be precomputed?
-9. Only then: is more parallelism needed?
-10. How will we prove it improved?
+9. Where does a run stop today when something fails, and how many minutes run past that point?
+10. Only then: is more parallelism needed, and does it fit inside existing jobs as parallel steps before it needs new jobs?
+11. How will we prove it improved?
 
 If you can't answer these, you don't have enough information to rewrite the workflow yet: go back to Phase 2.

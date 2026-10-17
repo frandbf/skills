@@ -3,8 +3,11 @@
 Contains five plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
-  builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes), finds the
-  critical path, and proposes changes in a fixed format with before/after validation.
+  builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes, minutes
+  burned after the first failure), finds the critical path, and proposes changes in a fixed format with
+  before/after validation. Every run is made to stop at its first failure, and the proposals use what the
+  platform offers as of October 2026: parallel steps inside a job, per-job minute rounding, arm64 and
+  1-vCPU runner prices, read-only caches on untrusted triggers.
 - **test-audit** — a language-agnostic value bar for tests: gates new tests at write time and audits existing
   suites for low-value, implementation-coupled, or duplicative tests and the test-only production seams they
   keep alive. Includes a campaign mode for pruning a whole subsystem's test surface.
@@ -121,6 +124,8 @@ plugins/gha-optimize/
     SKILL.md                             procedure, output format, PR acceptance criteria
     references/directive.md              full optimization principles
     references/gh-data-collection.md     gh CLI commands and data rules
+    references/fail-fast.md              the layers that stop a run at its first failure
+    references/platform.md               platform capabilities and prices as of October 2026
     scripts/collect_runs.sh              read-only history download
     scripts/gha_metrics.py               baseline / A-B metrics
 plugins/test-audit/

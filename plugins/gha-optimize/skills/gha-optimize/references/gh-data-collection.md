@@ -148,6 +148,12 @@ concurrency:
 
 but do not add it without first checking that cancelling earlier runs is semantically safe.
 
+A failed run that kept going is wasted work of the same kind. `gha_metrics.py` prints a fail-fast table per workflow × event: time to the first failed job, runner-minutes the other jobs of that run consumed after it, how many jobs were still running at that moment, and which job fails first. Those numbers are the evidence a fail-fast proposal needs (`fail-fast.md`). A cancelled run that contains a failed job counts there as a failure, not as superseded work. To see what one such run did:
+
+```bash
+gh run view <id> --json jobs --jq '.jobs[] | [.name, .conclusion, .startedAt, .completedAt] | @tsv' | sort -k3
+```
+
 ---
 
 ## 8. Investigate failures and flakes
@@ -223,6 +229,8 @@ Source priority:
 ```
 
 If a value can be measured with `gh`, avoid estimating it. For example, don't say "checkout probably takes a while" if you can fetch 30 runs and determine `checkout p50 = 24 s`, `checkout p90 = 39 s`.
+
+The repository's and organization's Insights tab (Actions Performance Metrics, GA since March 2025) shows run and queue times and failure rates per workflow and job for up to a year. It has no REST API, so it does not replace `collect_runs.sh`; use it to cross-check a baseline and to see a trend that 100 runs cannot.
 
 ---
 

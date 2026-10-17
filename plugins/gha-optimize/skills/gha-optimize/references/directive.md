@@ -9,21 +9,21 @@ Complete reference of principles. `SKILL.md` contains the procedure; this file e
 - 2. Mandatory metrics
 - 3. Analyze the critical path (and remove non-blocking work)
 - 4. Checkout as infrastructure; network timeouts/retries
-- 5. Caching is not free: when to remove a cache
+- 5. Caching is not free: when to remove a cache (read-only tokens on untrusted triggers)
 - 6. Reduce setup before increasing parallelism (cost model)
 - 7. Remove repeated setup (move to images/composite actions/snapshots)
 - 8. Install only what is needed (monorepos, filters)
-- 9. Consolidate small jobs
+- 9. Consolidate small jobs (parallel steps inside one job)
 - 10. Profile tests by real cost (slowest shard)
 - 11. Process reuse and test isolation (opt-in)
 - 12. Evaluate the toolchain before micro-optimizing YAML
-- 13. Cancel stale work (`concurrency`)
+- 13. Cancel stale work (`concurrency`), and stop at the first failure (`fail-fast.md`)
 - 14. Merge queue as an independent consumer
-- 15. Runner selection: identify the limiting resource first
+- 15. Runner selection: identify the limiting resource first (prices in `platform.md`)
 - 16. Optimization strategy (one hypothesis per change)
 - 17. Validation (p50/p90/max, multiple runs)
 - 18. Mandatory proposal format
-- 19. Opportunity priority (P0–P8)
+- 19. Opportunity priority (P0–P9)
 - 20. Anti-patterns
 - 21. Repositories modified by coding agents
 - 22. Invariants
@@ -278,6 +278,8 @@ Prefer caching relatively stable components:
 
 Avoid adding `actions/cache` automatically.
 
+Two platform facts change the arithmetic (`platform.md`): since June 2026 a run from an untrusted trigger, such as a `pull_request` from a fork, can restore the default branch's cache but cannot save, so its hit rate is whatever `push` to the default branch keeps warm, and a key that hashes the PR's lockfile misses whenever the PR touches it; use `restore-keys` with a stable prefix and expect saves only from trusted events. And the 10 GB per-repository limit is now a default an admin can raise against billed storage ($0.07 per GiB-month), so raising it is a cost decision that needs the hit rate the eviction is costing.
+
 ---
 
 ## 6. Reduce setup before increasing parallelism
@@ -408,6 +410,8 @@ Do not consolidate work that:
 
 The optimization sought is **fewer setups**, not simply **fewer jobs**.
 
+Since June 2026 the consolidated job keeps its parallelism: a `parallel:` group runs the five checks at once on the same runner, with one checkout and one setup, and the implicit wait fails the job if any of them failed (`platform.md`). Each job removed also removes a startup, a checkout, a queue wait between `needs`, and one rounded-up partial minute from the bill. Parallel steps share the runner's cores, so the group should contain checks that are short or I/O-bound; two CPU-bound builds on a 2-core runner gain little from overlapping.
+
 ---
 
 ## 10. Profile tests by real cost
@@ -495,7 +499,7 @@ First analyze where CPU is consumed.
 
 ---
 
-## 13. Cancel stale work
+## 13. Cancel stale work, and stop at the first failure
 
 In PR workflows, evaluate
 
@@ -508,6 +512,10 @@ concurrency:
 when semantically safe.
 
 If a new commit makes the previous run obsolete, continuing to consume runners normally adds no value. This is especially important when coding agents push commits frequently.
+
+`concurrency.queue: max` (May 2026) is the opposite tool: it queues up to 100 runs in order for deployments against a shared resource, and it is rejected together with `cancel-in-progress: true`. It has no place in a PR workflow.
+
+A run that has already failed is stale work too. The minutes it keeps consuming after its first red job are measured by `gha_metrics.py` (fail-fast table) and recovered in layers: step order inside jobs, timeouts sized to p90, matrix `fail-fast`, a cheap gate before the fan-out, a cancel step when siblings must stop together, a summary job that fails when a dependency failed, and change-based skipping that keeps required checks reporting. The layers, their trade-offs, and what fail-fast must never do are in `fail-fast.md`.
 
 ---
 
@@ -536,6 +544,7 @@ Do not automatically recommend:
 larger runner
 self-hosted
 third-party runner
+arm64
 ```
 
 First determine whether the bottleneck is:
@@ -551,6 +560,8 @@ test execution
 ```
 
 A faster machine can hide a structurally inefficient workflow. Consider infrastructure changes only after identifying the limiting resource.
+
+Prices moved in January 2026 and the catalogue grew (`platform.md`): each job bills whole minutes rounded up; Linux arm64 costs 17% less than x64 at 2 cores and 36% less at 8; a 1-vCPU `ubuntu-slim` runner at a third of the 2-core price, with a 15-minute limit and a container instead of a VM, fits jobs that decide rather than compute (change detection, the aggregate gate, labelers). Standard runners are free in public repositories, where only latency counts. A runner change is still the last lever: it does not remove a single repeated step.
 
 ---
 
@@ -640,14 +651,15 @@ Order opportunities roughly as follows:
 
 ```text
 P0  Reliability / flakes / hangs on the critical path
-P1  Remove work from the critical path
-P2  Reduce checkout and setup
-P3  Remove repeated work
-P4  Consolidate short jobs
-P5  Optimize toolchain
-P6  Balance tests
-P7  Add shards
-P8  Change runner infrastructure
+P1  Stop the run at the first failure
+P2  Remove work from the critical path
+P3  Reduce checkout and setup
+P4  Remove repeated work; run only what the change can affect
+P5  Consolidate short jobs (parallel steps inside one job)
+P6  Optimize toolchain
+P7  Balance tests
+P8  Add shards
+P9  Change runner infrastructure
 ```
 
 This order is not absolute, but deviating from it requires explicit justification.
@@ -672,6 +684,14 @@ more shards with setup > test time
 a single test file dominating a shard
 missing timeouts on git/registry/network
 old runs still executing after new commits
+fail-fast: false on a required matrix
+continue-on-error on a required step
+a summary job with if: always() that ignores needs.*.result
+timeout-minutes missing, or left at the 360 default
+expensive steps ahead of cheap, frequently failing ones
+paths filters on a required workflow (its checks stay pending)
+a service started with & or -d followed by a sleep loop
+sequential downloads and setups in one job that could overlap
 ```
 
 This does not mean they are all wrong. It means they must be justified.

@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "gha-optimize",
-      "description": "Measure and optimize GitHub Actions workflows using real run history from the gh CLI: critical path, runner-minutes, caches, sharding, merge queue",
+      "description": "Measure and optimize GitHub Actions workflows using real run history from the gh CLI: critical path, fail-fast, runner-minutes, parallel steps, caches, sharding, merge queue, runner pricing",
       "author": {
         "name": "spin-stack"
       },
