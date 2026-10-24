@@ -154,7 +154,7 @@ Only when the user asks. Measure first, and measure what CI will see: run the ta
 
 ## Validate
 
-- **actionlint.** If it is not installed, run `go run github.com/rhysd/actionlint/cmd/actionlint@latest <files>`. Self-hosted or third-party runner labels (`blacksmith-*`, `ubuntu-latest-16-cores`) are reported as unknown unless `.github/actionlint.yaml` lists them. That error is not yours: tell the user, and use `-ignore 'label "<prefix>'` to see the rest.
+- **actionlint.** If it is not installed, run `go run github.com/rhysd/actionlint/cmd/actionlint@latest <files>`. Self-hosted or third-party runner labels (`runs-on/fleet=...`, `ubuntu-latest-16-cores`) are reported as unknown unless `.github/actionlint.yaml` lists them. That error is not yours: tell the user, and use `-ignore 'label "<prefix>'` to see the rest.
 - **Run the changed targets locally**: tests with coverage, the summary's input file exists, the HTML opens, the repository's lint and prose/reference checks still pass.
 - **Final checks.** No PR-write permission, PR-commenting action, secret, or external service was added. The producer, summary, and artifact use the same paths. The summary and upload steps tolerate missing output, so the test result still decides the job. No threshold was added that the user did not choose.
 
