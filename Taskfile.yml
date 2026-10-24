@@ -4,7 +4,7 @@ version: '3'
 
 vars:
   # go-tools' gates by commit: this repository has no go.mod to pin them as tools.
-  GO_TOOLS: 8cf54b031efe905bbe67262927a420bb9e84dcf8
+  GO_TOOLS: dfcf2c10f30b2b2c65cea37558cbf12881f8fde9
 
 tasks:
   setup:
