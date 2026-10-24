@@ -1,4 +1,5 @@
-# The gate on every change: scripts/validate.sh, what the README says to run before pushing.
+# The gate on every change: task lint, what the README says to run before pushing - scripts/validate.sh
+# and go-tools' gates.
 name: CI
 
 on:
@@ -24,10 +25,23 @@ jobs:
         with:
           persist-credentials: false
 
+      # go-tools' gates, which task lint runs by commit, at go-tools' toolchain. No cache: there
+      # is no go.sum to key one on.
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.3
+          cache: false
+
+      # The Task go-tools pins (its versions.yaml's task), at its checksum.
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: 3.53.1
+          checksum: a54a408f6861ff921f6e87774180db31bacd8c1e7c944ca696db9fea49a82fc7
+
       # The script asserts a pattern is absent with `! rg`: without rg that is a "command not
       # found" the `!` turns into a pass. jq and python3 are on the image.
       - name: ripgrep
-        run: sudo apt-get install -y --no-install-recommends ripgrep
+        run: task setup
 
       - name: Validate
-        run: ./scripts/validate.sh
+        run: task lint

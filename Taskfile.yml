@@ -1,0 +1,20 @@
+version: '3'
+
+# What CI runs, written once: the Gate's steps are these tasks, and a developer runs the same.
+
+vars:
+  # go-tools' gates by commit: this repository has no go.mod to pin them as tools.
+  GO_TOOLS: 8cf54b031efe905bbe67262927a420bb9e84dcf8
+
+tasks:
+  setup:
+    desc: Install ripgrep with apt, as CI does - validate.sh asserts a pattern is absent with `! rg`, and without rg that "command not found" is a pass.
+    cmds:
+      - sudo apt-get install -y --no-install-recommends ripgrep
+
+  lint:
+    desc: What CI runs - scripts/validate.sh, every workflow step one task, and pnpm through Socket Firewall should anything here install packages.
+    cmds:
+      - ./scripts/validate.sh
+      - go run github.com/spin-stack/go-tools/cmd/taskgate@{{.GO_TOOLS}}
+      - go run github.com/spin-stack/go-tools/cmd/sfw@{{.GO_TOOLS}} check

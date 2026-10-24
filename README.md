@@ -158,5 +158,9 @@ claude plugin validate ./plugins/test-audit
 claude plugin validate ./plugins/test-performance
 claude plugin validate ./plugins/gha-coverage-summary
 claude plugin validate ./plugins/kiss-yagni-review
-./scripts/validate.sh
+task lint
 ```
+
+`task lint` is what CI runs: `scripts/validate.sh`, and go-tools' gates, which fail on a workflow
+step that is not one task and on a package install that skips Socket Firewall. It needs
+[Task](https://taskfile.dev), Go, `jq`, `python3` and `rg`.
