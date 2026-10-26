@@ -1,6 +1,6 @@
 # ci-tools — Claude Code and Codex plugin marketplace
 
-Contains five plugins:
+Contains six plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes, minutes
@@ -25,6 +25,11 @@ Contains five plugins:
   only when requested. Loads the repository's own rules first (`CLAUDE.md`, `REVIEW.md`, linter
   configuration), sizes the review to the risk of the change, reports only findings that survived an
   independent verification, and closes a review thread after three rounds.
+- **versions-review** — runs go-tools' `versions check` in every repository of a spin-stack checkout at
+  once and turns the result into one proposal: one row per bump across repositories, with the version
+  proposed, the entry's own verification step, the drift between repositories that pin the same input,
+  and the entries that are a decision rather than a bump. Everything is proposed, the person names the
+  exceptions, and the accepted bumps become one PR per repository.
 
 ## Install (Claude Code)
 
@@ -35,6 +40,7 @@ claude plugin install test-audit@ci-tools
 claude plugin install test-performance@ci-tools
 claude plugin install gha-coverage-summary@ci-tools
 claude plugin install kiss-yagni-review@ci-tools
+claude plugin install versions-review@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -46,6 +52,7 @@ Or inside a Claude Code session:
 /plugin install test-performance@ci-tools
 /plugin install gha-coverage-summary@ci-tools
 /plugin install kiss-yagni-review@ci-tools
+/plugin install versions-review@ci-tools
 ```
 
 Then, in any repository with GitHub Actions:
@@ -81,6 +88,7 @@ codex plugin add test-audit@ci-tools
 codex plugin add test-performance@ci-tools
 codex plugin add gha-coverage-summary@ci-tools
 codex plugin add kiss-yagni-review@ci-tools
+codex plugin add versions-review@ci-tools
 ```
 
 Use the same natural-language requests as above. Invoke `test-performance`
@@ -102,6 +110,17 @@ and the [repository context, risk tier and rounds reference](plugins/kiss-yagni-
 which includes a `REVIEW.md` template for code owners.
 Skill format and invocation: [OpenAI documentation](https://learn.chatgpt.com/docs/build-skills)
 and [Claude Code documentation](https://code.claude.com/docs/en/skills).
+
+## versions.yaml review
+
+In a spin-stack checkout (one directory per repository), ask "are there updates?" or run:
+
+- Claude Code: `/versions-review:versions-review`
+- Codex: `$versions-review`
+
+It needs Go (each repository pins `go tool versions` in its go.mod), `gh` logged in (the GitHub
+release checks borrow its token; seven repositories at once are past the anonymous limit), `git` and
+Task. See the [skill](plugins/versions-review/skills/versions-review/SKILL.md).
 
 ## Requirements
 
@@ -147,7 +166,8 @@ plugins/gha-coverage-summary/
 ```
 
 The `kiss-yagni-review` plugin follows the same layout: manifests at its root and
-`skills/kiss-yagni-review/` containing `SKILL.md` and `references/`.
+`skills/kiss-yagni-review/` containing `SKILL.md` and `references/`. So does `versions-review`:
+`skills/versions-review/SKILL.md` and `scripts/check_all.sh`, the parallel check.
 
 ## Validate before pushing
 
@@ -158,6 +178,7 @@ claude plugin validate ./plugins/test-audit
 claude plugin validate ./plugins/test-performance
 claude plugin validate ./plugins/gha-coverage-summary
 claude plugin validate ./plugins/kiss-yagni-review
+claude plugin validate ./plugins/versions-review
 task lint
 ```
 
