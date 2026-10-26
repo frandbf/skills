@@ -3,7 +3,7 @@ name: versions-review
 description: Find what every versions.yaml in a spin-stack checkout pins behind its upstream, and turn that into one proposal to answer at once, instead of one entry at a time. One row per bump, across repositories, with the version proposed, what the entry's note says to verify, and the drift between repositories that pin the same input (a kernel at 7.2 here and 7.3 there). Everything is proposed, the person names the exceptions, and the accepted bumps are applied as one PR per repository. Use whenever the user asks whether there are updates, what is behind, what to bump, to update pins or dependencies pinned in versions.yaml, or in Spanish (hay actualizaciones, qué está atrasado, actualizar versiones, subir pins, hacer bump).
 license: MIT
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
   type: workflow
   requires: go,git,gh,task
 ---
@@ -129,9 +129,13 @@ that release exists):
 2. `go tool versions bump <name> [version]` per accepted row, in the file's order, leaders
    before followers, followers with their explicit version. A refused bump is reported with
    the command's message, not retried with a guess.
-3. Run each row's verification where it is a command, then the repository's gate. A
-   verification that needs hardware or hours (a kernel build, a boot lane) runs in that
-   repository's CI: say so in the PR.
+3. Run each row's verification where it is a command, before the gate, and commit what it
+   changes: a note that says `task generate` after a bump means the generated code is part of
+   the bump, and the gate diffs it (spin's buf bump failed its lane on one regenerated line,
+   found after the push). A verification that needs hardware or hours (a kernel build, a boot
+   lane) runs in that repository's CI: say so in the PR. A note that says a second file
+   follows the bump (a Dockerfile's cache revision, an apk lock to regenerate, a config to
+   rename) is part of the same commit.
 4. One commit per repository, its message one line per move (`name: old -> new`), one PR per
    repository. Never push to main. The PR body lists the rows, each with its verification and
    whether it ran here or runs in CI.
