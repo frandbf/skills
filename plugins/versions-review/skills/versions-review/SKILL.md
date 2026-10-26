@@ -3,7 +3,7 @@ name: versions-review
 description: Find what every versions.yaml in a spin-stack checkout pins behind its upstream, and turn that into one proposal to answer at once, instead of one entry at a time. One row per bump, across repositories, with the version proposed, what the entry's note says to verify, and the drift between repositories that pin the same input (a kernel at 7.2 here and 7.3 there). Everything is proposed, the person names the exceptions, and the accepted bumps are applied as one PR per repository. Use whenever the user asks whether there are updates, what is behind, what to bump, to update pins or dependencies pinned in versions.yaml, or in Spanish (hay actualizaciones, qué está atrasado, actualizar versiones, subir pins, hacer bump).
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "1.0.3"
   type: workflow
   requires: go,git,gh,task
 ---
@@ -62,7 +62,11 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/versions-review/scripts/check_all.sh" [ROOT]
 ```
 
 It runs the check in every repository in parallel and prints each table under the
-repository's name with its exit status. It reads registries, GitHub releases, kernel.org and
+repository's name with its exit status. A checkout on a branch other than main (a peer's
+work) is checked at origin/main's file and the output says so: the proposal is about what is
+merged. A repository whose go.mod does not pin the tool is printed with its file's header and
+exit 3: its pins are moved by what the header names (website's `task sources:bump`, run daily
+by its sync.yml), not by this skill. It reads registries, GitHub releases, kernel.org and
 mirrors: it needs the network, and it takes a minute. An exit other than 0 or 1 is an error in
 that repository (a track it could not read, no go.mod): report it as such, never as "nothing
 behind", and never guess the newest version for it.

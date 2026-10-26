@@ -28,11 +28,24 @@ for file in "$root"/*/versions.yaml; do
   esac
   (
     cd "$repo" || exit 2
-    # go-tools is the command's own module: `go tool versions` is not pinned there.
+    # The proposal is about what is merged: a checkout on another branch (a peer's work, an
+    # old base) is checked at origin/main's file, and the output says so.
+    file=versions.yaml
+    branch=$(git branch --show-current 2>/dev/null)
+    if [ -n "$branch" ] && [ "$branch" != main ] && git rev-parse -q --verify origin/main >/dev/null 2>&1; then
+      file="$out/$name.main.yaml"
+      git show origin/main:versions.yaml >"$file" 2>/dev/null || file=versions.yaml
+      [ "$file" = versions.yaml ] || echo "(origin/main's file: the checkout is on $branch)"
+    fi
+    # go-tools is the command's own module: `go tool versions` is not pinned there. A repository
+    # that pins nothing of go-tools' is one whose file is read by something else (its header says
+    # what: website's `task sources:bump` and sync.yml), so it is reported, not checked.
     if grep -q '^module github.com/spin-stack/go-tools$' go.mod 2>/dev/null; then
-      go run ./cmd/versions check
+      go run ./cmd/versions check -file "$file"
+    elif grep -q 'github.com/spin-stack/go-tools/cmd/versions$' go.mod 2>/dev/null; then
+      go tool versions check -file "$file"
     else
-      go tool versions check
+      echo "no versions tool in go.mod: this file is read by what its header names"; head -5 versions.yaml; exit 3
     fi
   ) >"$out/$name.txt" 2>&1 &
   echo "$name $!" >>"$out/pids"
