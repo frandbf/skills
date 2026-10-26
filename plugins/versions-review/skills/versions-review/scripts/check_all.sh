@@ -20,6 +20,12 @@ shopt -s nullglob
 for file in "$root"/*/versions.yaml; do
   repo=$(dirname "$file")
   name=$(basename "$repo")
+  # A worktree of another repository in the checkout is that repository at another branch,
+  # not a repository: its drift is the branch's, and its PR would be the other's.
+  case "$(git -C "$repo" rev-parse --git-common-dir 2>/dev/null)" in
+    .git | "") ;;
+    *) printf '=== %s (skipped: a worktree of %s)\n\n' "$name" "$(git -C "$repo" rev-parse --git-common-dir)"; continue ;;
+  esac
   (
     cd "$repo" || exit 2
     # go-tools is the command's own module: `go tool versions` is not pinned there.

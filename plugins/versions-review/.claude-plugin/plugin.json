@@ -1,7 +1,7 @@
 {
   "name": "versions-review",
   "description": "Say what every versions.yaml in a spin-stack checkout pins behind its upstream, propose one bump per entry across repositories with its verification, and apply the accepted ones as one PR per repository",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": {
     "name": "spin-stack"
   },

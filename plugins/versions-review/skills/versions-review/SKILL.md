@@ -3,7 +3,7 @@ name: versions-review
 description: Find what every versions.yaml in a spin-stack checkout pins behind its upstream, and turn that into one proposal to answer at once, instead of one entry at a time. One row per bump, across repositories, with the version proposed, what the entry's note says to verify, and the drift between repositories that pin the same input (a kernel at 7.2 here and 7.3 there). Everything is proposed, the person names the exceptions, and the accepted bumps are applied as one PR per repository. Use whenever the user asks whether there are updates, what is behind, what to bump, to update pins or dependencies pinned in versions.yaml, or in Spanish (hay actualizaciones, qué está atrasado, actualizar versiones, subir pins, hacer bump).
 license: MIT
 metadata:
-  version: "1.0"
+  version: "1.0.1"
   type: workflow
   requires: go,git,gh,task
 ---
@@ -50,7 +50,10 @@ The check's rows:
 
 The checkout is one directory per repository, side by side. Take the directory the user names,
 else the parent of the current repository. Every `*/versions.yaml` under it is in scope, unless
-the user asks about one repository.
+the user asks about one repository. A directory that is a git worktree of another repository in
+the checkout is not a repository: the script skips it and says so. Its pins differ from the
+main checkout's because its branch is older, which is no finding, and a bump there would be a
+PR of the other repository.
 
 ### 2. Run the check everywhere
 
