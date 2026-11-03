@@ -39,8 +39,8 @@ The check's rows:
 - `follows <name>: ...`: moved with another entry, never by itself. `bump` without a version
   refuses it; the note says which version it takes (the leader's version, the leader's commit,
   a bundled plugin's version) and bump with that version explicitly.
-- `the series is over, and moving to another is a decision, not a bump` (track
-  `kernel-stable`): kernel.org lists no more of the pinned series.
+- `the series is over: the pin stays until a person names another` (track `kernel`): kernel.org
+  lists no more of the pinned series. Propose the series to move to; a bump alone leaves the pin.
 - `the branch moved; the file did not`: not behind.
 - A bump refused for an entry with `archive`: its note says how it is moved by hand.
 
