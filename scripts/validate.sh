@@ -19,8 +19,12 @@ done
 
 jq -e '.name == "ci-tools" and (.plugins | length == 6)' "$root/.claude-plugin/marketplace.json" >/dev/null
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_runs.sh"
+bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_test_logs.sh"
 bash -n "$root/plugins/versions-review/skills/versions-review/scripts/check_all.sh"
-python3 -m py_compile "$root/plugins/gha-optimize/skills/gha-optimize/scripts/gha_metrics.py"
+for script in gha_metrics ci_timeline test_signals selection_estimate scan_repos; do
+  python3 -m py_compile "$root/plugins/gha-optimize/skills/gha-optimize/scripts/$script.py"
+done
+python3 -B "$root/plugins/gha-optimize/skills/gha-optimize/scripts/selection_test.py" 2>&1 | tail -n 1 | grep -qx OK
 ! rg -F '"${CLAUDE_PLUGIN_ROOT}"/skills/' "$root/plugins" --glob 'SKILL.md'
 
 if command -v claude >/dev/null; then

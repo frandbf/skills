@@ -132,6 +132,24 @@ not ready for deletion:
 - production or test-support deletion unlocked;
 - risk and the focused validation command.
 
+## Candidates from CI
+
+Run history (the `gha-optimize` skill's `test_signals.py`, for example) can say a test is slow,
+runs in two lanes, or has not failed in months. That chooses what to read first and is never a
+reason on its own: a guard fails only when someone breaks what it guards, and every field above is
+still required.
+
+- A test in two lanes: first ask whether the copies differ on purpose (race detector, a short-mode
+  branch, build tags, a real dependency). If they do not, the fix is the lane's selection and the
+  test stays.
+- A redundancy claim is proved by breaking code, not by reading it. With the candidate removed,
+  break the behavior it covers (mutation testing where the repository has it, otherwise by hand in a
+  worktree) and watch a remaining test fail. If nothing fails, the candidate was the proof, so keep
+  it or move it to the owner.
+- Report slow tests that stay to `test-performance`. Report tests that read another package's files
+  or run a built binary as hidden dependencies: they make test selection unsafe, so move the input
+  under the test's own fixtures or declare the edge.
+
 ## Edit shape
 
 Choose one coherent owner-boundary batch. Delete obsolete test-only exports,

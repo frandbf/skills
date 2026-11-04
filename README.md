@@ -7,7 +7,9 @@ Contains six plugins:
   burned after the first failure), finds the critical path, and proposes changes in a fixed format with
   before/after validation. Every run is made to stop at its first failure, and the proposals use what the
   platform offers as of October 2026: parallel steps inside a job, per-job minute rounding, arm64 and
-  1-vCPU runner prices, read-only caches on untrusted triggers.
+  1-vCPU runner prices, read-only caches on untrusted triggers. It draws a run as a timeline for Perfetto,
+  estimates what test selection would really skip on merged PRs before proposing any, finds tests run twice
+  across lanes and hands the test code's candidates to test-audit, and scans every repository of a checkout.
 - **test-audit** — a language-agnostic value bar for tests: gates new tests at write time and audits existing
   suites for low-value, implementation-coupled, or duplicative tests and the test-only production seams they
   keep alive. Includes a campaign mode for pruning a whole subsystem's test surface.

@@ -79,7 +79,7 @@ A workflow skipped by `paths`, `paths-ignore`, or `branches` filters leaves its 
 - every expensive job carries `if: needs.changes.outputs.<area> == 'true'`;
 - the summary job (§5) treats `skipped` as success **only** for jobs the change could not affect, by consulting the same outputs, so the required check turns green quickly on a docs-only change.
 
-Go to the build system when it already knows the dependency graph: `go list -deps` and `go test` on the affected packages, `turbo run test --filter=...[origin/main]`, `nx affected`, `bazel query rdeps`. Run the full suite where the risk is: `merge_group`, `push` to the default branch, and `schedule`. The merge queue keeps the full-suite guarantee, so the PR path can be selective without lowering the bar for what lands.
+Go to the build system when it already knows the dependency graph: `go list -deps` and `go test` on the affected packages, `turbo run test --filter=...[origin/main]`, `nx affected`, `bazel query rdeps`. Run the full suite where the risk is: `merge_group`, `push` to the default branch, and `schedule`. The merge queue keeps the full-suite guarantee, so the PR path can be selective without lowering the bar for what lands. Estimate what it would skip and shadow it first: `test-selection.md`.
 
 ## 7. Superseded work
 

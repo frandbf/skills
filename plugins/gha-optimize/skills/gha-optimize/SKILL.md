@@ -1,6 +1,6 @@
 ---
 name: gha-optimize
-description: Analyze and optimize GitHub Actions workflows in a repository to reduce PR feedback latency (critical path, required checks, merge queue) and CI cost (runner-minutes, wasted/superseded runs, repeated setup, unjustified caches, unbalanced shards). Uses real run history via the gh CLI before touching YAML, and produces a measured baseline, a prioritized list of opportunities, and proposals/PRs in a fixed format with before/after validation. Use this skill whenever the user mentions GitHub Actions, GHA, slow or expensive CI, workflow YAML in .github/workflows, runner minutes, required checks, merge queue, sharding, CI caching, or asks to review, refactor, speed up, or cheapen a pipeline — even if they don't say "optimize" explicitly.
+description: Analyze and optimize GitHub Actions workflows in a repository to reduce PR feedback latency (critical path, required checks, merge queue) and CI cost (runner-minutes, wasted/superseded runs, repeated setup, unjustified caches, unbalanced shards, tests run twice or run for changes that cannot affect them). Uses real run history via the gh CLI before touching YAML, and produces a measured baseline, a run timeline for Perfetto, a prioritized list of opportunities, and proposals/PRs in a fixed format with before/after validation. Use this skill whenever the user mentions GitHub Actions, GHA, slow or expensive CI, workflow YAML in .github/workflows, runner minutes, required checks, merge queue, sharding, CI caching, test impact analysis, affected tests, test selection, running or having fewer tests in CI, a CI timeline, or asks to review, refactor, speed up, or cheapen a pipeline, in one repository or across many — even if they don't say "optimize" explicitly.
 ---
 
 # gha-optimize: GitHub Actions optimization
@@ -37,9 +37,14 @@ Files in this skill. The working directory is the user's repository, not the ski
 - `references/directive.md` — full principles per area (why, criteria, cost models). Read the relevant section when diagnosing that area.
 - `references/gh-data-collection.md` — detailed `gh` commands, branch protection, merge queue, flakes, A/B comparison.
 - `references/fail-fast.md` — the layers that stop a run at its first failure: step order, timeouts, matrix `fail-fast`, gate before fan-out, cancel step, summary job, change-based skipping.
+- `references/test-selection.md` — whether tests are the bottleneck, the order to spend in, change and graph selection per stack, guardrails and shadow period, what CI says about the test code, many repositories.
 - `references/platform.md` — what the platform offers as of October 2026 and how it moves the cost model: parallel steps, `queue: max`, prices and runner types, cache and artifact changes.
 - `scripts/collect_runs.sh` — downloads runs + jobs + steps to JSON (read-only).
 - `scripts/gha_metrics.py` — computes p50/p90/max, runner-minutes, per-phase breakdown, superseded runs, flake indicators, and the fail-fast table (time to first failure, runner-minutes after it).
+- `scripts/ci_timeline.py` — one run as a timeline for https://ui.perfetto.dev: a row per job, steps nested, the wait for a runner, billed minutes.
+- `scripts/collect_test_logs.sh`, `scripts/test_signals.py` — per-test evidence from job logs or JUnit/`go test -json` artifacts: time per lane, the same test in several lanes, concentration, failures.
+- `scripts/selection_estimate.py` — what selection would have skipped on merged PRs: change classes, Go test binaries and binary closures, the packages whose changes rerun the most. Anything it does not understand runs everything.
+- `scripts/scan_repos.py` — one row per repository of a checkout: tests, runner, selection today, safety nets.
 
 ---
 
@@ -52,7 +57,8 @@ Determine from context or the repo, and ask only for what is missing:
 - repo and default branch; whether a merge queue is used (`merge_group` in triggers);
 - what hurts: PR wait time, runner-minute bill, or both;
 - workflows in focus (default: those running on `pull_request` / `merge_group`);
-- whether the user wants analysis only, proposals, or also a PR.
+- whether the user wants analysis only, proposals, or also a PR;
+- one repository or every repository of a checkout: for many, start with `scripts/scan_repos.py` (`references/test-selection.md` §7).
 
 ### Phase 1 — Static CI inventory
 
@@ -87,6 +93,7 @@ command -v gh && gh auth status && gh repo view --json nameWithOwner
 "$SKILL_DIR/scripts/collect_runs.sh" -e pull_request -n 100 -o /tmp/gha-pr   # or per event
 python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event pull_request
 python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event merge_group
+python3 "$SKILL_DIR/scripts/ci_timeline.py" <run-url> -o /tmp/trace.json     # a representative run, for Perfetto
 ```
 
 Rules:
@@ -145,7 +152,8 @@ Go through this checklist in order; for each area, read the indicated section of
 | Reliability | high fail rate, SHAs with fail+success, timeouts, stalls | §3, §4 Network, §17 |
 | Work after the first failure | fail-fast table: runner-minutes after the first failure > 0, jobs still running, `fail-fast: false`, `timeout-minutes` absent or ≫ p90, summary job with `if: always()` that does not read `needs.*.result` | `references/fail-fast.md` |
 | Sequential steps that could overlap | toolchain setup, `docker pull`, `apt`, cache restore, uploads one after another in the same job; a service started with `&` or `-d` plus a sleep loop | `references/platform.md`, parallel steps |
-| Full suite on every change | tests of every package on a docs-only or single-package change; required workflows with `paths` filters (checks stay pending) | `references/fail-fast.md` §6 |
+| Full suite on every change | tests of every package on a docs-only or single-package change; required workflows with `paths` filters (checks stay pending) | `references/test-selection.md`, `references/fail-fast.md` §6 |
+| Test surface | the same test in several lanes; a few tests hold most of the time; tests that may no longer earn their place | `references/test-selection.md` §6, then the `test-audit` and `test-performance` skills |
 | Non-blocking work in required path | uploads/cache save/reporting in required jobs | §3 |
 | Checkout | checkout > ~15 s, `fetch-depth: 0` without using history, monorepo without sparse | §4 |
 | Network without timeout/retry | git fetch / registry / apt / docker pull / artifact download without `timeout-minutes` or retry | §4 |
@@ -218,6 +226,8 @@ One hypothesis per PR. Don't mix runner migration, cache redesign, job consolida
 - [ ] The run stops at the first failure: cheap and frequently failing steps come first; required matrices keep `fail-fast`; a summary job reads `needs.*.result` and fails on failure, cancellation, or an unexpected skip; a cancel step, if any, grants `actions: write` to that job only and never where untrusted code runs.
 - [ ] Background and `parallel` steps are waited for where their result is needed, nothing in a group writes the same path or port, and the runner fleet supports the syntax.
 - [ ] Required workflows carry no `paths` filters; change-based skipping happens with a job-level `if` so the required check still reports.
+- [ ] Test selection: estimated first, shadowed before it skips anything, fails open, runs everything on what configures CI, keeps a full run where code lands, and nothing reads a partial run as proof of the tree (`references/test-selection.md` §5).
+- [ ] No test is deleted on CI signals alone: each one passes `test-audit`'s candidate evidence.
 - [ ] Non-blocking work (uploads, cache save, reporting) is outside the required path or does not block it.
 - [ ] `concurrency` + `cancel-in-progress` only where cancelling earlier runs is semantically safe (never on deploy/publish jobs without analysis).
 - [ ] Minimal checkout compatible with the task (`fetch-depth`, `filter: blob:none`, sparse), with justification if history is needed.
@@ -262,6 +272,9 @@ Which chain defines PR wait; which non-blocking work sits inside it.
 ## Prioritized opportunities
 Proposals in the Phase 6 format, ordered P0→P8.
 
+## Test surface
+What `test_signals.py` and `selection_estimate.py` found, as a reading list for the repository's owners: where to look first and why, duplicates between lanes, hub packages, hidden dependencies. Candidates for deletion name the `test-audit` evidence still missing.
+
 ## What NOT to change and why
 Anti-patterns found that turned out to be justified; tempting changes that were rejected (e.g. more shards with high setup).
 
@@ -286,7 +299,7 @@ Before proposing or modifying any workflow, answer:
 4. How much is setup and how much is real execution?
 5. What work is repeated?
 6. What work can leave the critical path?
-7. What work can be removed, or skipped because the change cannot affect it?
+7. What work can be removed, or skipped because the change cannot affect it? Did you measure how many PRs that would really skip?
 8. What work can be precomputed?
 9. Where does a run stop today when something fails, and how many minutes run past that point?
 10. Only then: is more parallelism needed, and does it fit inside existing jobs as parallel steps before it needs new jobs?
