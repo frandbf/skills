@@ -1,6 +1,6 @@
 # ci-tools — Claude Code and Codex plugin marketplace
 
-Contains six plugins:
+Contains seven plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes, minutes
@@ -32,6 +32,13 @@ Contains six plugins:
   proposed, the entry's own verification step, the drift between repositories that pin the same input,
   and the entries that are a decision rather than a bump. Everything is proposed, the person names the
   exceptions, and the accepted bumps become one PR per repository.
+- **ui-hill-climb** — revamps an existing web UI by visual hill climbing: a fixed set of screens
+  captured in a real browser every round, a council of read-only reviewers from different model
+  families judging blind against the baseline and against reference products of the same category,
+  and the shared findings implemented in tokens and shared components. Re-scores an unchanged
+  control set each round to measure how much the scores drift on their own, and accepts on blind
+  pairwise wins, overflow/clipping/axe checks and the app's own tests, not on a score. Opt-in: long
+  and costly.
 
 ## Install (Claude Code)
 
@@ -43,6 +50,7 @@ claude plugin install test-performance@ci-tools
 claude plugin install gha-coverage-summary@ci-tools
 claude plugin install kiss-yagni-review@ci-tools
 claude plugin install versions-review@ci-tools
+claude plugin install ui-hill-climb@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -55,6 +63,7 @@ Or inside a Claude Code session:
 /plugin install gha-coverage-summary@ci-tools
 /plugin install kiss-yagni-review@ci-tools
 /plugin install versions-review@ci-tools
+/plugin install ui-hill-climb@ci-tools
 ```
 
 Then, in any repository with GitHub Actions:
@@ -91,6 +100,7 @@ codex plugin add test-performance@ci-tools
 codex plugin add gha-coverage-summary@ci-tools
 codex plugin add kiss-yagni-review@ci-tools
 codex plugin add versions-review@ci-tools
+codex plugin add ui-hill-climb@ci-tools
 ```
 
 Use the same natural-language requests as above. Invoke `test-performance`
@@ -123,6 +133,20 @@ In a spin-stack checkout (one directory per repository), ask "are there updates?
 It needs Go (each repository pins `go tool versions` in its go.mod), `gh` logged in (the GitHub
 release checks borrow its token; seven repositories at once are past the anonymous limit), `git` and
 Task. See the [skill](plugins/versions-review/skills/versions-review/SKILL.md).
+
+## UI hill climbing
+
+In the repository of a web app, with the app running locally on realistic data:
+
+- Claude Code: `/ui-hill-climb:ui-hill-climb revamp the dashboard and settings`
+- Codex: `$ui-hill-climb`
+
+It needs Node and Playwright in the target repository (`npm i -D playwright @axe-core/playwright`),
+and for an independent council at least one other model CLI (`codex`, `claude`, `gemini`). It works
+on a branch in a worktree and opens a draft PR; it never merges. Product direction files live in
+`references/` ([Spinbox](plugins/ui-hill-climb/skills/ui-hill-climb/references/spinbox.md)). See the
+[skill](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) and the
+[council](plugins/ui-hill-climb/skills/ui-hill-climb/references/council.md).
 
 ## Requirements
 
@@ -169,7 +193,9 @@ plugins/gha-coverage-summary/
 
 The `kiss-yagni-review` plugin follows the same layout: manifests at its root and
 `skills/kiss-yagni-review/` containing `SKILL.md` and `references/`. So does `versions-review`:
-`skills/versions-review/SKILL.md` and `scripts/check_all.sh`, the parallel check.
+`skills/versions-review/SKILL.md` and `scripts/check_all.sh`, the parallel check. And
+`ui-hill-climb`: `SKILL.md`, `references/` (council, review schema, product directions) and
+`scripts/` (`capture.mjs`, `ledger.py`).
 
 ## Validate before pushing
 
@@ -181,9 +207,10 @@ claude plugin validate ./plugins/test-performance
 claude plugin validate ./plugins/gha-coverage-summary
 claude plugin validate ./plugins/kiss-yagni-review
 claude plugin validate ./plugins/versions-review
+claude plugin validate ./plugins/ui-hill-climb
 task lint
 ```
 
 `task lint` is what CI runs: `scripts/validate.sh`, and go-tools' gates, which fail on a workflow
 step that is not one task and on a package install that skips Socket Firewall. It needs
-[Task](https://taskfile.dev), Go, `jq`, `python3` and `rg`.
+[Task](https://taskfile.dev), Go, Node, `jq`, `python3` and `rg`.

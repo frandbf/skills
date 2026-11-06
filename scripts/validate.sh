@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review)
+plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb)
 
 for plugin in "${plugins[@]}"; do
   claude_manifest="$root/plugins/$plugin/.claude-plugin/plugin.json"
@@ -17,13 +17,17 @@ for plugin in "${plugins[@]}"; do
   awk 'NR == 1 { ok = ($0 == "---") } NR > 1 && NR < 20 && $0 == "---" { end = 1 } END { exit !(ok && end) }' "$skill"
 done
 
-jq -e '.name == "ci-tools" and (.plugins | length == 6)' "$root/.claude-plugin/marketplace.json" >/dev/null
+jq -e '.name == "ci-tools" and (.plugins | length == 7)' "$root/.claude-plugin/marketplace.json" >/dev/null
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_runs.sh"
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_test_logs.sh"
 bash -n "$root/plugins/versions-review/skills/versions-review/scripts/check_all.sh"
 for script in gha_metrics ci_timeline test_signals selection_estimate scan_repos; do
   python3 -m py_compile "$root/plugins/gha-optimize/skills/gha-optimize/scripts/$script.py"
 done
+ui="$root/plugins/ui-hill-climb/skills/ui-hill-climb"
+node --check "$ui/scripts/capture.mjs"
+python3 -m py_compile "$ui/scripts/ledger.py"
+jq -e '.properties.scores and .properties.pairs' "$ui/references/review.schema.json" >/dev/null
 python3 -B "$root/plugins/gha-optimize/skills/gha-optimize/scripts/selection_test.py" 2>&1 | tail -n 1 | grep -qx OK
 ! rg -F '"${CLAUDE_PLUGIN_ROOT}"/skills/' "$root/plugins" --glob 'SKILL.md'
 
