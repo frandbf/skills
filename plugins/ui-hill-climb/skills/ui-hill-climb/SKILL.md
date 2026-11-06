@@ -110,9 +110,9 @@ Details, rubric, reviewer prompt and invocation for each host are in
 [references/council.md](references/council.md). The rules that make it worth its cost:
 
 - **Independent and read-only.** Three reviewers, from different model families when available
-  (e.g. Claude via a subagent or `claude -p`, Codex via `codex exec -s read-only`, Gemini via its
-  CLI). With only one family, use different models and different reviewer personas, and say so in
-  the report: the council is weaker for it.
+  (e.g. Claude via a subagent or `claude -p`, Codex via `codex exec -s read-only`, Gemini via the
+  Antigravity CLI, `agy -p`). With only one family, use different models and different reviewer
+  personas, and say so in the report: the council is weaker for it.
 - **Blind.** Reviewers see product context, the rubric, the references, and images named by
   opaque ids. They are not told which image is new, what the previous scores were, what the other
   reviewers said, or the target score.

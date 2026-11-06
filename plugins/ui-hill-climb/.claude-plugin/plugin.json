@@ -1,7 +1,7 @@
 {
   "name": "ui-hill-climb",
   "description": "Revamp an existing web UI by visual hill climbing: real browser screenshots of a fixed screen set, a blind council of read-only reviewers from different model families, a measured noise floor, and acceptance gated on pairwise wins and automated checks rather than scores",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "spin-stack"
   },

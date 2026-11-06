@@ -67,31 +67,56 @@ or the lead agent's opinion. Each of these anchors the reviewer.
 
 Use whichever of these the host has; prefer different model families.
 
-**Codex CLI** (read-only sandbox, images attached, structured output):
+The structured answer is `review.schema.json` without its `$schema` line: Claude's and
+Antigravity's `--json-schema` refuse the draft 2020-12 meta-schema reference. Write it once:
+
+```
+grep -v '"\$schema"' "$SKILL_DIR"/references/review.schema.json > ui-hill-climb/review.schema.json
+SCHEMA=$(realpath ui-hill-climb/review.schema.json)
+```
+
+**Codex CLI** (read-only sandbox, images attached, structured output). The prompt goes on stdin:
+`-i` takes every argument after it, and a prompt given as the last argument is read as one more
+image.
 
 ```
 codex exec -s read-only --skip-git-repo-check --ephemeral \
-  --output-schema "$SKILL_DIR"/references/review.schema.json \
+  --output-schema "$SCHEMA" \
   -o ui-hill-climb/rounds/NN/review-codex.json \
   -i council/s01-a.png -i council/s01-b.png ... \
-  "$(cat ui-hill-climb/rounds/NN/prompt.md)"
+  < ui-hill-climb/rounds/NN/prompt.md
 ```
 
-**Claude Code CLI** (no write tools, structured output):
+**Claude Code CLI** (no write tools, structured output in the result's `structured_output`). Run it
+from the council directory, so the images are files it may read:
 
 ```
-claude -p --tools Read --permission-mode default \
-  --json-schema "$(cat "$SKILL_DIR"/references/review.schema.json)" \
-  --output-format json "$(cat ui-hill-climb/rounds/NN/prompt.md)
-Images: read each file under ui-hill-climb/rounds/NN/council/" \
-  > ui-hill-climb/rounds/NN/review-claude.json
+cd ui-hill-climb/rounds/NN/council && claude -p --model sonnet --tools Read \
+  --permission-mode default --json-schema "$(cat "$SCHEMA")" --output-format json \
+  "$(cat ../prompt.md)
+Images: read every one of these files in the current directory: $(ls | tr '\n' ' ')" \
+  < /dev/null > ../review-claude.json
+```
+
+**Antigravity CLI** (`agy`), for a Gemini model: plan mode and the sandbox, so it edits nothing,
+and headless mode denies any command it tries (`denied_actions` in the answer), which is what a
+reviewer should get. Name the model (`agy models` lists them) and tell it to look at the images with
+its file viewer: asked to read a file without that, it reaches for a command, is denied, and
+answers nothing. The answer is in `structured_output`.
+
+```
+cd ui-hill-climb/rounds/NN/council && agy -p "$(cat ../prompt.md)
+Images: look at each of these files with your file viewing tool, and run no command:
+$(for f in *.png; do printf '%s ' "$(pwd)/$f"; done)" \
+  --model gemini-3.8-flash-high --mode plan --sandbox \
+  --output-format json --json-schema "$SCHEMA" < /dev/null > ../review-gemini.json
 ```
 
 **A subagent of the current host**, with only read access and a different model than the lead
 when the host allows choosing one. Give it the prompt and the image paths; take its JSON back.
 
-**Gemini CLI**, when installed, in its non-interactive mode with the images referenced in the
-prompt and no write tools enabled.
+Each of these writes its own answer: un-blind and record from `structured_output` where the answer
+has one (Claude, Antigravity), else the file itself (Codex).
 
 Run reviewers in parallel; none sees another's output. If a reviewer's answer does not parse
 against the schema, retry it once with the parse error, then drop it for the round and say so.
