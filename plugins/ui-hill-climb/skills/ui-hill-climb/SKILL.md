@@ -39,6 +39,8 @@ Codex the installed skill's directory).
 - `scripts/capture.mjs` — the screen set in a real browser: PNGs and `report.json` (overflow,
   clipping, text overflow, console errors, axe). Run from the target repo so it finds Playwright.
 - `scripts/ledger.py` — scores, pairwise win rate and noise floor per round.
+- `scripts/compare.mjs` — the before/after page a PR carries: two captures side by side per
+  screen, each reviewer's verdict on it, and a full-size view that flips a shot between versions.
 - `references/council.md` — rubric, reviewer prompt, invocation per host, recording.
 - `references/review.schema.json` — the structured answer every reviewer returns.
 - `references/<product>.md` — product direction files (`spinbox.md`).
@@ -180,8 +182,26 @@ regression for a product that was not one: reviewers score *product identity* fo
 ## Deliverables
 
 1. The branch, and a PR opened as draft and never merged by the skill.
-2. Before/after for every screen of the set (round 00 vs. the last round), in the PR body or an
-   attached page.
+2. **A before/after page, linked from the PR body, every time a PR is opened or a round is pushed to
+   it.** A reviewer who has to check out two trees to see the change does not see it; scores and
+   prose about a design are no substitute for the pictures. Capture the PR's base and its head back
+   to back on one stack state (never an earlier round's capture as the head), then:
+
+   ```
+   node "$SKILL_DIR"/scripts/compare.mjs --before <base capture> --after <head capture> \
+     --out <dir> --ledger ui-hill-climb/ledger.jsonl --round <n> --title "<Area>, before and after" \
+     --note "<what the PR changes, one sentence>"
+   ```
+
+   It writes `index.html`, `data.json`, `files.json` and the PNGs. Every screen of the set is on
+   it: an unchanged screen is the evidence nothing regressed. Publish the directory as one page
+   (in Claude Code: the Artifact tool with `index.html` as `file_path`, `root` set to the
+   directory, and `files.json`'s entries other than `index.html` as `files`; the directory must be
+   under the working directory, so put `<dir>` somewhere it ignores, such as `_output/`). Where the
+   host cannot publish a page, attach the directory to the PR as an artifact of its CI or commit it
+   to a branch of its own, never to the PR's. Put the link at the top of the PR body, and say that
+   the page is private until shared when the host makes it so. A later round republishes to the
+   same page (the same `file_path`), so the link in the body stays the current one.
 3. The ledger summary: scores per round, pairwise win rate, noise floor, and the findings that
    drove each structural change.
 4. `DIRECTION.md`, summarized in the PR.
