@@ -1,4 +1,4 @@
-# What the platform offers now (checked October 2026)
+# What the platform offers now (checked November 2026)
 
 GitHub Actions changed in ways that move the cost model this skill reasons with. This file records each change, its source, and what it does to the directive's rules. Check the date of the installed runner and the repository's plan before proposing any of it; self-hosted runners need a recent `actions/runner` for the newer syntax, and GitHub Enterprise Server lags GitHub.com.
 
@@ -84,6 +84,44 @@ Sources: [non-zipped artifacts, 2026-02-26](https://github.blog/changelog/2026-0
 
 - `actions/upload-artifact` v7 with `archive: false` (and `download-artifact` v8) stores files as they are. Use it for already-compressed artifacts (images, tarballs, binaries) to stop the double compression; for uncompressible content `compression-level: 0` with the default archive is the other option. Measure the upload step before and after; the changelog claims convenience, not speed.
 - Retention settings now apply to checks, workflow runs and statuses as well as to artifacts and logs. Storage is billed for artifacts and logs, so shortening retention is a storage-cost lever with no effect on runner minutes.
+
+## Workflow dependency lockfiles (November 2026)
+
+Sources: [docs, workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles), the [`github/gh-actions-lock`](https://github.com/github/gh-actions-lock) extension, and [Hugo van Kemenade, "Lock your GitHub Actions", 2026-11-11](https://hugovk.dev/blog/2026/lock-github-actions/) for a migration done on real repositories (Pillow, CPython, release-tools, miss-islington).
+
+What it is:
+
+- `gh extension install github/gh-actions-lock`, then `gh actions-lock` in the repository, validates every workflow, rewrites `uses: owner/repo@<sha> # vX.Y.Z` to `uses: owner/repo@vX.Y.Z`, and writes `.github/workflows/actions.lock`. The file is machine-generated: never edit it by hand, rerun the command.
+- For each dependency the lockfile records the ref, the commit, `owner_id` and `repo_id`. **The locked commit is what runs**, and what the allowed-actions policy checks. A commit that exists only in a fork or is no longer reachable from the recorded tag is rejected at run time, and the IDs catch a repository that was deleted and re-created under the same name. The lock covers transitive dependencies (actions that your actions use).
+- For onboarded workflows the lockfile satisfies the "Require actions to be pinned to a full-length commit SHA" policy, so SHA pins in the YAML are no longer needed.
+- It does **not** cover `jobs.<job_id>.uses` (reusable workflow calls): those stay pinned by full SHA. A reusable workflow's own actions are covered by the lockfile of the repository that defines it. It does not control inputs, secrets, or the runner image.
+- Dependabot and Renovate update the lockfile with the pins. Configure a cooldown so an update does not land on the day a tag is published.
+- `gh actions-lock --verify` fails when the lockfile is out of sync with the workflows or a locked pin no longer verifies upstream. GitHub publishes a `verify-lockfile.yml` template for it.
+- zizmor before v1.32.0 reports tag-pinned `uses:` as unpinned; v1.32.0 is the first version that understands the lockfile. Bump zizmor in the same change that adopts the lockfile, or its check turns red.
+
+What it changes for this skill:
+
+- **Every workflow edit is also a lockfile edit.** In a repository with `actions.lock`, adding an action, changing its version, or adding a workflow file (a split, a new summary or gate workflow) requires rerunning `gh actions-lock` and committing the result. A PR that moves steps between jobs without touching `uses:` does not change the lock, but running the command is cheap and settles it. Write proposals with `@vX.Y.Z` tags in that case, matching the repository, not with SHAs.
+- **The verify check is a deciding job, not a computing one.** It checks out, installs one `gh` extension, and reads YAML: `ubuntu-slim` (one rounded minute at $0.002) is the right runner, with a short `timeout-minutes` because it touches the network. It must not sit in front of the test fan-out (`needs`): it rarely fails, and when it does the fix is unrelated to the tests. If a cheap lint or gate job already exists, the two commands can be steps of that job, one runner and one checkout fewer; otherwise give it its own job running in parallel. Keep it free of `paths` filters if it is required (`fail-fast.md` §6), and gate it with a job-level `if` if anything.
+- **Pin the extension** (`gh extension install github/gh-actions-lock --pin vX.Y.Z`) and note that the pin needs bumping by hand; Dependabot does not see it.
+
+```yaml
+  # Fails when actions.lock is out of sync with the workflows,
+  # or a locked pin no longer verifies upstream.
+  lockfile:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh extension install github/gh-actions-lock --pin v0.4.1
+      - run: gh actions-lock --verify
+```
+
+Adopting the lockfile is a security change, not an optimization: it is its own PR, never mixed into one that targets latency or cost (SKILL.md Phase 7, one hypothesis per PR). An analysis that finds a repository with neither SHA pins nor a lockfile mentions it under Limitations as out of scope, with this section as the pointer.
 
 ## Observability
 

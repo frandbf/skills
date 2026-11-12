@@ -38,7 +38,7 @@ Files in this skill. The working directory is the user's repository, not the ski
 - `references/gh-data-collection.md` — detailed `gh` commands, branch protection, merge queue, flakes, A/B comparison.
 - `references/fail-fast.md` — the layers that stop a run at its first failure: step order, timeouts, matrix `fail-fast`, gate before fan-out, cancel step, summary job, change-based skipping.
 - `references/test-selection.md` — whether tests are the bottleneck, the order to spend in, change and graph selection per stack, guardrails and shadow period, what CI says about the test code, many repositories.
-- `references/platform.md` — what the platform offers as of October 2026 and how it moves the cost model: parallel steps, `queue: max`, prices and runner types, cache and artifact changes.
+- `references/platform.md` — what the platform offers as of November 2026 and how it moves the cost model: parallel steps, `queue: max`, prices and runner types, cache and artifact changes, workflow lockfiles (`actions.lock`).
 - `scripts/collect_runs.sh` — downloads runs + jobs + steps to JSON (read-only).
 - `scripts/gha_metrics.py` — computes p50/p90/max, runner-minutes, per-phase breakdown, superseded runs, flake indicators, and the fail-fast table (time to first failure, runner-minutes after it).
 - `scripts/ci_timeline.py` — one run as a timeline for https://ui.perfetto.dev: a row per job, steps nested, the wait for a runner, billed minutes.
@@ -71,6 +71,8 @@ job | event(s) | needs | matrix/shards (fail-fast) | runs-on | timeout-minutes |
 ```
 
 Note the runner version where self-hosted runners are in use: the parallel-step syntax and recent cache changes need a recent `actions/runner` (`references/platform.md`).
+
+Note how actions are pinned: a `.github/workflows/actions.lock` with `@vX.Y.Z` tags, SHAs with a version comment, or mutable tags; and whether zizmor or a `gh actions-lock --verify` job runs. Every YAML you propose follows that convention, and with a lockfile every change to `uses:` or a new workflow file is relocked (`references/platform.md`, workflow lockfiles).
 
 Classify each job as `required | blocking | parallel | post-merge | informational`. A job is *blocking* if others depend on it via `needs`, even if it is not required. Always distinguish a **slow job** from a **job on the critical path**: a 20 s job that blocks 20 shards matters more than a 5 min job running in parallel at the end.
 
@@ -232,7 +234,7 @@ One hypothesis per PR. Don't mix runner migration, cache redesign, job consolida
 - [ ] `concurrency` + `cancel-in-progress` only where cancelling earlier runs is semantically safe (never on deploy/publish jobs without analysis).
 - [ ] Minimal checkout compatible with the task (`fetch-depth`, `filter: blob:none`, sparse), with justification if history is needed.
 - [ ] Every new or retained cache has a data-backed `rebuild − restore` justification; caches with `restore ≥ rebuild` are removed.
-- [ ] Third-party actions referenced by immutable version (SHA or pinned tag per repo policy); `permissions:` not broadened beyond the one job that needs `actions: write` for a cancel.
+- [ ] Third-party actions referenced by immutable version per repo policy: with `.github/workflows/actions.lock`, `@vX.Y.Z` tags and the lockfile regenerated with `gh actions-lock` in the same PR (a new workflow file or a changed `uses:` without it fails `--verify`); without one, full SHAs. Reusable workflow calls (`jobs.<id>.uses`) are pinned by SHA either way. `permissions:` not broadened beyond the one job that needs `actions: write` for a cancel.
 - [ ] Merge queue measured separately if the repo uses one; critical computation is not moved out of it to game metrics.
 - [ ] PR description includes: baseline (n runs, p50/p90), expected impact, validation plan, and how to revert.
 - [ ] If coding agents modify the repo: required guardrails (test file size limits, lint for unsafe patterns, workflow conventions) live in AGENTS.md/skills/linters, not only in someone's head.
