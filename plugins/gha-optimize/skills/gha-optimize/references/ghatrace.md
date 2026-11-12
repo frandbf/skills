@@ -56,6 +56,8 @@ Classify each row as one of:
 - **no reason found**: nothing in the code or the history explains the order. This is the candidate. Before proposing, look for one in the commit that introduced the order, comments, or the PR. A sequence is often there because overlapping it once failed (timeouts on a cold cache, a disk filled).
 - **deliberate**: the code says why (fail-fast order: cheap and frequent failures first; a cold cache that must be filled once). Record it under "What NOT to change".
 
+**Go tests: a parallel test's span includes its pause.** A test that calls `t.Parallel()` starts at its `=== RUN`, pauses until the package's sequential tests finish, and ends with them all, so its span covers the wait, and `sum` and `conc` for a package overstate its parallelism. The `--- PASS (Xs)` time excludes the pause. To separate the two classes from a trace, a test is sequential when the next test starts after it ends. The package's wall is then the sequential tests' sum plus the parallel phase after the last of them. A sharder that balances the sum of every test's seconds is balancing the wrong quantity whenever both classes exist.
+
 Overlap on one runner scales I/O, not CPU (`platform.md`). Two CPU-bound children on a 2-core runner gain little; `conc` above 1 with children much longer than when they ran alone means they are fighting for cores. The "already overlapped" table is where to check that an overlap pays.
 
 ## In the proposal
