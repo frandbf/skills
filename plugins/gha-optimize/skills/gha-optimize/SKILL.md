@@ -45,6 +45,8 @@ Files in this skill. The working directory is the user's repository, not the ski
 - `scripts/collect_test_logs.sh`, `scripts/test_signals.py` — per-test evidence from job logs or JUnit/`go test -json` artifacts: time per lane, the same test in several lanes, concentration, failures.
 - `scripts/selection_estimate.py` — what selection would have skipped on merged PRs: change classes, Go test binaries and binary closures, the packages whose changes rerun the most. Anything it does not understand runs everything.
 - `scripts/scan_repos.py` — one row per repository of a checkout: tests, runner, selection today, safety nets.
+- `references/ghatrace.md` — a second pass for repositories that already run ghatrace: what runs one after another inside jobs, steps, spans and Go tests, why, and what overlap would save at most.
+- `scripts/collect_ghatrace.sh`, `scripts/ghatrace_serial.py` — the last runs' `trace.html` pages (written again with `ghatrace run` when expired), and per node across runs: sum, union, concurrency, ceiling, share of runs on the critical path.
 
 ---
 
@@ -96,6 +98,13 @@ command -v gh && gh auth status && gh repo view --json nameWithOwner
 python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event pull_request
 python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event merge_group
 python3 "$SKILL_DIR/scripts/ci_timeline.py" <run-url> -o /tmp/trace.json     # a representative run, for Perfetto
+```
+
+If the repository already runs ghatrace (`rg -l ghatrace .github/workflows`), it also holds what happens inside steps. After Phase 4, collect its last 20 runs and read what runs in sequence (`references/ghatrace.md`):
+
+```bash
+"$SKILL_DIR/scripts/collect_ghatrace.sh" -w <workflow> -n 20 -o /tmp/gha-ghatrace
+python3 "$SKILL_DIR/scripts/ghatrace_serial.py" /tmp/gha-ghatrace
 ```
 
 Rules:
@@ -153,6 +162,7 @@ Go through this checklist in order; for each area, read the indicated section of
 |---|---|---|
 | Reliability | high fail rate, SHAs with fail+success, timeouts, stalls | §3, §4 Network, §17 |
 | Work after the first failure | fail-fast table: runner-minutes after the first failure > 0, jobs still running, `fail-fast: false`, `timeout-minutes` absent or ≫ p90, summary job with `if: always()` that does not read `needs.*.result` | `references/fail-fast.md` |
+| Lanes in sequence (ghatrace) | `ghatrace_serial.py`: `conc` ≈ 1 with a large `ceiling` on the critical path; one shard on the critical chain in most runs | `references/ghatrace.md` |
 | Sequential steps that could overlap | toolchain setup, `docker pull`, `apt`, cache restore, uploads one after another in the same job; a service started with `&` or `-d` plus a sleep loop | `references/platform.md`, parallel steps |
 | Full suite on every change | tests of every package on a docs-only or single-package change; required workflows with `paths` filters (checks stay pending) | `references/test-selection.md`, `references/fail-fast.md` §6 |
 | Test surface | the same test in several lanes; a few tests hold most of the time; tests that may no longer earn their place | `references/test-selection.md` §6, then the `test-audit` and `test-performance` skills |
@@ -269,7 +279,7 @@ Job table + DAG per event + required/blocking/parallel/post-merge/informational 
 Phase 3 table, each row marked measured/estimated.
 
 ## Critical path
-Which chain defines PR wait; which non-blocking work sits inside it.
+Which chain defines PR wait; which non-blocking work sits inside it. With ghatrace: what runs in sequence inside the lanes on that chain, each row classified as dependency, shared resource, deliberate, or no reason found (`references/ghatrace.md`).
 
 ## Prioritized opportunities
 Proposals in the Phase 6 format, ordered P0→P8.
