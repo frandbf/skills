@@ -1,0 +1,15 @@
+{
+  "name": "code-to-zero",
+  "description": "Reduce production code through verified, deletion-first refactoring while preserving observable behavior; existing tests are used unchanged as the oracle",
+  "version": "1.0.0",
+  "author": {
+    "name": "spin-stack"
+  },
+  "license": "MIT",
+  "keywords": [
+    "refactoring",
+    "simplification",
+    "deletion",
+    "maintainability"
+  ]
+}

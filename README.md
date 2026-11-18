@@ -1,6 +1,6 @@
 # ci-tools — Claude Code and Codex plugin marketplace
 
-Contains seven plugins:
+Contains eight plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes, minutes
@@ -41,6 +41,9 @@ Contains seven plugins:
   control set each round to measure how much the scores drift on their own, and accepts on blind
   pairwise wins, overflow/clipping/axe checks and the app's own tests, not on a score. Opt-in: long
   and costly.
+- **code-to-zero** — reduces production code by repeatedly attempting coherent deletions, retaining
+  only changes supported by the existing behavior oracle. It preserves observable behavior and never
+  creates, changes, skips, or removes tests: test work belongs to **test-audit**.
 
 ## Install (Claude Code)
 
@@ -53,6 +56,7 @@ claude plugin install gha-coverage-summary@ci-tools
 claude plugin install kiss-yagni-review@ci-tools
 claude plugin install versions-review@ci-tools
 claude plugin install ui-hill-climb@ci-tools
+claude plugin install code-to-zero@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -103,6 +107,7 @@ codex plugin add gha-coverage-summary@ci-tools
 codex plugin add kiss-yagni-review@ci-tools
 codex plugin add versions-review@ci-tools
 codex plugin add ui-hill-climb@ci-tools
+codex plugin add code-to-zero@ci-tools
 ```
 
 Use the same natural-language requests as above. Invoke `test-performance`
@@ -124,6 +129,17 @@ and the [repository context, risk tier and rounds reference](plugins/kiss-yagni-
 which includes a `REVIEW.md` template for code owners.
 Skill format and invocation: [OpenAI documentation](https://learn.chatgpt.com/docs/build-skills)
 and [Claude Code documentation](https://code.claude.com/docs/en/skills).
+
+## Code to zero
+
+Use this when the goal is behavior-preserving deletion of production code, not a test cleanup:
+
+- Codex: `$code-to-zero reduce the changed production code without changing behavior`
+- Claude Code: `/code-to-zero:code-to-zero reduce the changed production code without changing behavior`
+
+The skill treats the current tests, fixtures, fuzz corpora, and CI checks as immutable evidence. It
+does not add or alter them; route test quality, coverage, and obsolete-test work to `test-audit`.
+See the [skill](plugins/code-to-zero/skills/code-to-zero/SKILL.md).
 
 ## versions.yaml review
 
@@ -198,6 +214,8 @@ The `kiss-yagni-review` plugin follows the same layout: manifests at its root an
 `skills/versions-review/SKILL.md` and `scripts/check_all.sh`, the parallel check. And
 `ui-hill-climb`: `SKILL.md`, `references/` (council, review schema, product directions) and
 `scripts/` (`capture.mjs`, `ledger.py`).
+`code-to-zero` follows the same plugin layout and keeps its self-contained reduction workflow in
+`skills/code-to-zero/SKILL.md`.
 
 ## Validate before pushing
 
@@ -210,6 +228,7 @@ claude plugin validate ./plugins/gha-coverage-summary
 claude plugin validate ./plugins/kiss-yagni-review
 claude plugin validate ./plugins/versions-review
 claude plugin validate ./plugins/ui-hill-climb
+claude plugin validate ./plugins/code-to-zero
 task lint
 ```
 

@@ -68,6 +68,15 @@
       },
       "category": "development",
       "source": "./plugins/ui-hill-climb"
+    },
+    {
+      "name": "code-to-zero",
+      "description": "Reduce production code through verified, deletion-first refactoring while preserving observable behavior; existing tests remain unchanged as the oracle",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "development",
+      "source": "./plugins/code-to-zero"
     }
   ]
 }

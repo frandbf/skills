@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb)
+plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb code-to-zero)
 
 for plugin in "${plugins[@]}"; do
   claude_manifest="$root/plugins/$plugin/.claude-plugin/plugin.json"
@@ -17,7 +17,7 @@ for plugin in "${plugins[@]}"; do
   awk 'NR == 1 { ok = ($0 == "---") } NR > 1 && NR < 20 && $0 == "---" { end = 1 } END { exit !(ok && end) }' "$skill"
 done
 
-jq -e '.name == "ci-tools" and (.plugins | length == 7)' "$root/.claude-plugin/marketplace.json" >/dev/null
+jq -e '.name == "ci-tools" and (.plugins | length == 8)' "$root/.claude-plugin/marketplace.json" >/dev/null
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_runs.sh"
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_test_logs.sh"
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_ghatrace.sh"

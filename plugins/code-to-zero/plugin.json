@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "code-to-zero",
+  "description": "Reduce production code through verified, deletion-first refactoring while preserving observable behavior; use existing tests unchanged as the oracle.",
+  "version": "1.0.0",
+  "author": { "name": "spin-stack" },
+  "license": "MIT",
+  "keywords": ["refactoring", "simplification", "deletion", "maintainability"]
+}
