@@ -37,15 +37,16 @@ for file in "$root"/*/versions.yaml; do
       git show origin/main:versions.yaml >"$file" 2>/dev/null || file=versions.yaml
       [ "$file" = versions.yaml ] || echo "(origin/main's file: the checkout is on $branch)"
     fi
-    # go-tools is the command's own module: `go tool versions` is not pinned there. A repository
-    # that pins nothing of go-tools' is one whose file is read by something else (its header says
-    # what: website's `task sources:bump` and sync.yml), so it is reported, not checked.
+    # go-tools' latest release, the command every repository's `go tool task` puts on its PATH:
+    # what its CI runs, whatever its go.mod pins of go-tools as a library. go-tools itself runs
+    # its own tree. A file no go-tools reads (its header says what does: website's `task
+    # sources:bump` and sync.yml) is reported, not checked.
     if grep -q '^module github.com/spin-stack/go-tools$' go.mod 2>/dev/null; then
       go run ./cmd/versions check -file "$file"
-    elif grep -q 'github.com/spin-stack/go-tools/cmd/versions$' go.mod 2>/dev/null; then
-      go tool versions check -file "$file"
+    elif grep -q 'spin-stack/go-tools' go.mod 2>/dev/null; then
+      go run github.com/spin-stack/go-tools/cmd/versions@latest check -file "$file"
     else
-      echo "no versions tool in go.mod: this file is read by what its header names"; head -5 versions.yaml; exit 3
+      echo "no go-tools in go.mod: this file is read by what its header names"; head -5 versions.yaml; exit 3
     fi
   ) >"$out/$name.txt" 2>&1 &
   echo "$name $!" >>"$out/pids"

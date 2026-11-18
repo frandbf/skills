@@ -22,6 +22,7 @@ bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_runs.sh"
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_test_logs.sh"
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_ghatrace.sh"
 bash -n "$root/plugins/versions-review/skills/versions-review/scripts/check_all.sh"
+bash -n "$root/plugins/versions-review/skills/versions-review/scripts/rollout.sh"
 for script in gha_metrics ci_timeline test_signals selection_estimate scan_repos ghatrace_serial; do
   python3 -m py_compile "$root/plugins/gha-optimize/skills/gha-optimize/scripts/$script.py"
 done

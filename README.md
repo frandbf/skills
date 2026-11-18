@@ -31,7 +31,9 @@ Contains seven plugins:
   once and turns the result into one proposal: one row per bump across repositories, with the version
   proposed, the entry's own verification step, the drift between repositories that pin the same input,
   and the entries that are a decision rather than a bump. Everything is proposed, the person names the
-  exceptions, and the accepted bumps become one PR per repository.
+  exceptions, and the accepted bumps become one PR per repository. It also rolls a go-tools change
+  out: per repository, the go-tools it has taken, its Dependabot PR, whether a workflow refreshes its
+  pins, and which `follows` entries could be `with`.
 - **ui-hill-climb** — revamps an existing web UI by visual hill climbing: a fixed set of screens
   captured in a real browser every round, a council of read-only reviewers from different model
   families judging blind against the baseline and against reference products of the same category,
