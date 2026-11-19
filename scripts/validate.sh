@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb code-to-zero)
+plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb code-to-zero d2-diagrams)
 
 for plugin in "${plugins[@]}"; do
   claude_manifest="$root/plugins/$plugin/.claude-plugin/plugin.json"
@@ -17,7 +17,7 @@ for plugin in "${plugins[@]}"; do
   awk 'NR == 1 { ok = ($0 == "---") } NR > 1 && NR < 20 && $0 == "---" { end = 1 } END { exit !(ok && end) }' "$skill"
 done
 
-jq -e '.name == "ci-tools" and (.plugins | length == 8)' "$root/.claude-plugin/marketplace.json" >/dev/null
+jq -e '.name == "ci-tools" and (.plugins | length == 9)' "$root/.claude-plugin/marketplace.json" >/dev/null
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_runs.sh"
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_test_logs.sh"
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_ghatrace.sh"
@@ -31,6 +31,7 @@ node --check "$ui/scripts/capture.mjs"
 python3 -m py_compile "$ui/scripts/ledger.py"
 jq -e '.properties.scores and .properties.pairs' "$ui/references/review.schema.json" >/dev/null
 python3 -B "$root/plugins/gha-optimize/skills/gha-optimize/scripts/selection_test.py" 2>&1 | tail -n 1 | grep -qx OK
+bash -n "$root/plugins/d2-diagrams/skills/d2-diagrams/scripts/render.sh"
 ! rg -F '"${CLAUDE_PLUGIN_ROOT}"/skills/' "$root/plugins" --glob 'SKILL.md'
 
 if command -v claude >/dev/null; then

@@ -1,0 +1,50 @@
+# The spin-stack blog's supply-chain figure ("What protects an installation, and who checks it",
+# where-every-binary-came-from.mdx) in D2: the best variant so far, 1918x1052 with TALA.
+# references/spin-stack-blog.md says how it looked and what to try next.
+#
+# Icons are not in this repository: put them in icons/ beside this file (D2 resolves an icon's path
+# against the .d2 file). github.svg from simple-icons 16.36.0; the AWS two from the AWS Architecture
+# Icons package spin-stack/ami pins (references/spin-stack-blog.md has the version, checksum and
+# paths inside the zip).
+#
+#   ../scripts/render.sh supply-chain.d2 supply-chain.svg --layout tala --sketch --fonts <dir>
+vars: {
+  d2-config: {
+    layout-engine: tala
+  }
+}
+classes: {
+  step: {style: {fill: "#FFFDF9"; stroke: "#9B9388"; font-color: "#292722"; border-radius: 10; stroke-width: 2; font-size: 16}}
+  key: {style: {fill: "#F4D9CB"; stroke: "#B84E2E"; font-color: "#853B27"; border-radius: 10; stroke-width: 3; font-size: 16}}
+  daily: {style: {fill: "#FBF3E2"; stroke: "#8A5A17"; font-color: "#6B4510"; border-radius: 10; stroke-width: 2; font-size: 16}}
+  zone: {style: {fill: "#F3F0E9"; stroke: "#DDD8CE"; font-color: "#75685C"; border-radius: 16; stroke-width: 1; font-size: 18; bold: true}}
+}
+(** -> **)[*].style: {stroke: "#9B9388"; stroke-width: 2; font-color: "#39785A"; font-size: 14; bold: true}
+
+direction: down
+
+github: "Built in GitHub, from main only" {
+  class: zone
+  icon: icons/github.svg
+  icon.near: top-left
+  direction: right
+  commit: "A commit on main\n\nthe gate and the KVM\ntests passed on it" {class: step}
+  release: "The release\n\nsigned through Sigstore,\nno key held; provenance\nand an SBOM per file" {class: key}
+  image: "The host image\n\nunpacks only what it\nverified, offline; no\nfixable Critical or High" {class: step}
+  commit -> release: "✓ no KVM pass:\nno release"
+  release -> image: "✓ not signed by the\nworkflow: not unpacked"
+}
+
+aws: "Runs in your AWS account" {
+  class: zone
+  direction: right
+  host: "A host boots\n\nSecure Boot, a root that\ncan't change; the NitroTPM\nmeasures what booted" {class: step; icon: icons/Arch_Amazon-EC2_48.svg; icon.near: top-left}
+  cp: "The control plane\n\nadmits a runner, and gives\nthe proxy its token, only\nfor a build it lists" {class: key}
+  kms: "Keys in KMS\n\ndisk keys and workspace\nidentities answer only a\nhost that measured right" {class: key; icon: icons/Arch_AWS-Key-Management-Service_48.svg; icon.near: top-left}
+  daily: "Every day, after\n\nthe control plane reads the\nSBOM of what the hosts run\nand asks OSV what is known now" {class: daily}
+  host -> cp: "✓ unknown build:\nnot admitted"
+  host -> kms: "✓ wrong measurement:\nno key"
+  cp -> daily
+}
+
+github.image -> aws.host: "the image, with the measurements it will report" {style.font-color: "#6E6A64"; style.bold: false}

@@ -1,0 +1,15 @@
+{
+  "name": "d2-diagrams",
+  "description": "Draw diagrams with D2 that read well where they are published: choose the layout engine for the diagram's shape, style with classes, place icons, render with a pinned D2 and the page's fonts, and look before calling it done",
+  "version": "1.0.0",
+  "author": {
+    "name": "spin-stack"
+  },
+  "license": "MIT",
+  "keywords": [
+    "d2",
+    "diagrams",
+    "svg",
+    "documentation"
+  ]
+}

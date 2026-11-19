@@ -1,6 +1,6 @@
 # ci-tools — Claude Code and Codex plugin marketplace
 
-Contains eight plugins:
+Contains nine plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes, minutes
@@ -41,6 +41,12 @@ Contains eight plugins:
   control set each round to measure how much the scores drift on their own, and accepts on blind
   pairwise wins, overflow/clipping/axe checks and the app's own tests, not on a score. Opt-in: long
   and costly.
+- **d2-diagrams** — draws diagrams with D2 that read well where they are published: the layout engine
+  chosen for the diagram's shape (TALA for a direction per container, ELK or dagre for one direction, a
+  grid when the arrangement must not move), styles as classes, icons placed with `icon.near`, a pinned
+  and checksum-verified D2 with the page's own fonts, and a look at the render (with librsvg, as a PNG
+  pipeline would) before calling it done. Carries what was verified about D2 0.9.0 and what was tried
+  for the spin-stack blog, so the next iteration starts from there.
 - **code-to-zero** — reduces production code by repeatedly attempting coherent deletions, retaining
   only changes supported by the existing behavior oracle. It preserves observable behavior and never
   creates, changes, skips, or removes tests: test work belongs to **test-audit**.
@@ -57,6 +63,7 @@ claude plugin install kiss-yagni-review@ci-tools
 claude plugin install versions-review@ci-tools
 claude plugin install ui-hill-climb@ci-tools
 claude plugin install code-to-zero@ci-tools
+claude plugin install d2-diagrams@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -70,6 +77,8 @@ Or inside a Claude Code session:
 /plugin install kiss-yagni-review@ci-tools
 /plugin install versions-review@ci-tools
 /plugin install ui-hill-climb@ci-tools
+/plugin install code-to-zero@ci-tools
+/plugin install d2-diagrams@ci-tools
 ```
 
 Then, in any repository with GitHub Actions:

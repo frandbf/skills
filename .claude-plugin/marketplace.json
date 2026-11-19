@@ -77,6 +77,15 @@
       },
       "category": "development",
       "source": "./plugins/code-to-zero"
+    },
+    {
+      "name": "d2-diagrams",
+      "description": "Draw diagrams with D2 that read well where they are published: layout engine by the diagram's shape, classes, placed icons, a pinned D2 with the page's fonts, and a look at the render before calling it done",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "documentation",
+      "source": "./plugins/d2-diagrams"
     }
   ]
 }
