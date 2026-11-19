@@ -64,6 +64,7 @@ claude plugin install versions-review@ci-tools
 claude plugin install ui-hill-climb@ci-tools
 claude plugin install code-to-zero@ci-tools
 claude plugin install d2-diagrams@ci-tools
+claude plugin install editorial-council@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -79,6 +80,7 @@ Or inside a Claude Code session:
 /plugin install ui-hill-climb@ci-tools
 /plugin install code-to-zero@ci-tools
 /plugin install d2-diagrams@ci-tools
+/plugin install editorial-council@ci-tools
 ```
 
 Then, in any repository with GitHub Actions:
@@ -117,6 +119,7 @@ codex plugin add kiss-yagni-review@ci-tools
 codex plugin add versions-review@ci-tools
 codex plugin add ui-hill-climb@ci-tools
 codex plugin add code-to-zero@ci-tools
+codex plugin add editorial-council@ci-tools
 ```
 
 Use the same natural-language requests as above. Invoke `test-performance`
@@ -174,6 +177,17 @@ on a branch in a worktree and opens a draft PR; it never merges. Product directi
 `references/` ([Spinbox](plugins/ui-hill-climb/skills/ui-hill-climb/references/spinbox.md)). See the
 [skill](plugins/ui-hill-climb/skills/ui-hill-climb/SKILL.md) and the
 [council](plugins/ui-hill-climb/skills/ui-hill-climb/references/council.md).
+
+## Editorial Council
+
+Review, edit, or draft articles, blog posts, and newsletters. The skill applies
+any relevant project style guide, checks material factual claims against
+available sources, and reports what remains unverified.
+
+- Codex `$editorial-council review this draft`
+- Claude Code `/editorial-council:editorial-council review this draft`
+
+See the [skill](plugins/editorial-council/skills/editorial-council/SKILL.md) for the workflow.
 
 ## Requirements
 

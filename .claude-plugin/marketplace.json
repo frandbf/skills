@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "ci-tools",
-  "description": "CI/CD tooling plugins for Claude Code",
+  "description": "CI/CD, code review, and editorial plugins",
   "owner": {
     "name": "spin-stack"
   },
@@ -86,6 +86,15 @@
       },
       "category": "documentation",
       "source": "./plugins/d2-diagrams"
+    },
+    {
+      "name": "editorial-council",
+      "description": "Review, fact-check, edit, and draft articles, blog posts, and newsletters.",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "productivity",
+      "source": "./plugins/editorial-council"
     }
   ]
 }

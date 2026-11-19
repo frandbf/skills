@@ -1,0 +1,25 @@
+{
+  "skill": "editorial-council",
+  "test_cases": [
+    {
+      "input": "apply the style guide to this draft",
+      "should_trigger": true
+    },
+    {
+      "input": "does this post sound like AI? cut the slop",
+      "should_trigger": true
+    },
+    {
+      "input": "editorial pass on this newsletter",
+      "should_trigger": true
+    },
+    {
+      "input": "review this Python function for KISS",
+      "should_trigger": false
+    },
+    {
+      "input": "configure a mailing list provider",
+      "should_trigger": false
+    }
+  ]
+}

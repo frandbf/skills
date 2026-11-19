@@ -1,0 +1,32 @@
+{
+  "skill": "editorial-council",
+  "test_cases": [
+    {
+      "name": "long_post_with_formulaic_prose",
+      "input": "Review a 1,800-word draft for a publication whose style guide caps posts at 1,300 words and allows one list. The draft contains three lists and repeats its opening argument in the conclusion.",
+      "assertions": [
+        "Flags the length and list count against the supplied guide",
+        "Identifies the repeated argument",
+        "Suggests a concrete cut"
+      ]
+    },
+    {
+      "name": "voice_check_direct",
+      "input": "Does this paragraph match the voice? 'It turned out to be somewhat less effective than we had initially anticipated based on our expectations.'",
+      "assertions": [
+        "Flags the softened language",
+        "Proposes a direct alternative like 'It didn't work'",
+        "Explains why the revision better fits a direct voice"
+      ]
+    },
+    {
+      "name": "fact_check_against_project_evidence",
+      "input": "Review this release post: 'Version 2.0 supports Windows and starts 30% faster.' The attached version 2.0 release notes list only Linux and macOS. No benchmark is available.",
+      "assertions": [
+        "Flags the Windows claim and cites the supplied release notes",
+        "Marks the speed claim as unverified and identifies the missing benchmark",
+        "Continues the editorial review"
+      ]
+    }
+  ]
+}

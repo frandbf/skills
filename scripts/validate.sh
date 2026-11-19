@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb code-to-zero d2-diagrams)
+plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb code-to-zero d2-diagrams editorial-council)
 
 for plugin in "${plugins[@]}"; do
   claude_manifest="$root/plugins/$plugin/.claude-plugin/plugin.json"
@@ -14,10 +14,11 @@ for plugin in "${plugins[@]}"; do
   jq -e --arg name "$plugin" '.name == $name and ."$schema" == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"' "$portable_manifest" >/dev/null
   test "$(jq -r .version "$claude_manifest")" = "$(jq -r .version "$portable_manifest")"
   test -f "$skill"
+  jq -e --arg name "$plugin" 'any(.plugins[]; .name == $name and .source == ("./plugins/" + $name))' "$root/.claude-plugin/marketplace.json" >/dev/null
   awk 'NR == 1 { ok = ($0 == "---") } NR > 1 && NR < 20 && $0 == "---" { end = 1 } END { exit !(ok && end) }' "$skill"
 done
 
-jq -e '.name == "ci-tools" and (.plugins | length == 9)' "$root/.claude-plugin/marketplace.json" >/dev/null
+jq -e --argjson count "${#plugins[@]}" '.name == "ci-tools" and (.plugins | length == $count)' "$root/.claude-plugin/marketplace.json" >/dev/null
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_runs.sh"
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_test_logs.sh"
 bash -n "$root/plugins/gha-optimize/skills/gha-optimize/scripts/collect_ghatrace.sh"
