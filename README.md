@@ -1,6 +1,6 @@
 # ci-tools — Claude Code and Codex plugin marketplace
 
-Contains nine plugins:
+Contains ten plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes, minutes
@@ -18,7 +18,6 @@ Contains nine plugins:
   losing coverage.
 - **gha-coverage-summary** — adds local test-coverage summaries and retained HTML artifacts to existing
   GitHub Actions test jobs, without PR comments or external coverage services.
-
 - **kiss-yagni-review** — reviews unnecessary complexity using KISS, YAGNI, and Dave Cheney’s
   design principles, and replaces hand-rolled code with the standard library or a dependency the
   module already has (stdlib first, then what `go.mod` lists, then a well-known library only when it
@@ -50,6 +49,8 @@ Contains nine plugins:
 - **code-to-zero** — reduces production code by repeatedly attempting coherent deletions, retaining
   only changes supported by the existing behavior oracle. It preserves observable behavior and never
   creates, changes, skips, or removes tests: test work belongs to **test-audit**.
+- **editorial-council** — reviews, edits, or drafts articles, blog posts, and newsletters against the
+  project's style guide, checks material factual claims, and reports what remains unverified.
 
 ## Install (Claude Code)
 
@@ -125,6 +126,29 @@ codex plugin add editorial-council@ci-tools
 Use the same natural-language requests as above. Invoke `test-performance`
 explicitly in Codex (`$test-performance`) as it is intentionally opt-in. For coverage,
 invoke `$gha-coverage-summary` or ask to add a GitHub Actions coverage summary.
+
+## Update
+
+Refresh the marketplace, then update each installed plugin.
+
+Claude Code:
+
+```bash
+claude plugin marketplace update ci-tools
+claude plugin update <plugin>@ci-tools   # for each installed plugin, e.g. editorial-council@ci-tools
+```
+
+Restart Claude Code to load the new versions. Inside a session, `/plugin marketplace update ci-tools`
+refreshes the catalog and `/plugin` lists installed plugins with their available updates.
+
+Codex:
+
+```bash
+codex plugin marketplace upgrade ci-tools
+codex plugin add <plugin>@ci-tools   # re-run for each installed plugin
+```
+
+`upgrade` refreshes the Git snapshot; re-running `add` installs the refreshed version of the plugin.
 
 ## KISS / YAGNI review
 
