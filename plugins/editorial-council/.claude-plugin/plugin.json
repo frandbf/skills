@@ -1,6 +1,6 @@
 {
   "name": "editorial-council",
   "description": "Review, fact-check, edit, and draft articles, blog posts, and newsletters.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": { "name": "spin-stack" }
 }

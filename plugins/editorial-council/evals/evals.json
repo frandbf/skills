@@ -27,6 +27,15 @@
         "Marks the speed claim as unverified and identifies the missing benchmark",
         "Continues the editorial review"
       ]
+    },
+    {
+      "name": "absolutes_flagged_unprompted",
+      "input": "Review this paragraph from a technical post, checking only structure: 'Nothing on the host ever listens for the guest. Every update is tested before it reaches anyone, and the allowlist can only shrink.' The supplied code shows a proxy that listens on the host, an update channel that moves before the upgrade test runs, and an allowlist that accepts new entries with a reason.",
+      "assertions": [
+        "Flags the absolutes (nothing, ever, every, only) even though the request was about structure",
+        "Checks each against the supplied code and marks all three as contradicted",
+        "Proposes rewrites that state the true scope instead of hedging words"
+      ]
     }
   ]
 }
