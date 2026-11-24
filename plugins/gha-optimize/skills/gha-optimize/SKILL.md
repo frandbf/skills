@@ -1,6 +1,6 @@
 ---
 name: gha-optimize
-description: Analyze and optimize GitHub Actions workflows in a repository to reduce PR feedback latency (critical path, required checks, merge queue) and CI cost (runner-minutes, wasted/superseded runs, repeated setup, unjustified caches, unbalanced shards, tests run twice or run for changes that cannot affect them). Uses real run history via the gh CLI before touching YAML, and produces a measured baseline, a run timeline for Perfetto, a prioritized list of opportunities, and proposals/PRs in a fixed format with before/after validation. Use this skill whenever the user mentions GitHub Actions, GHA, slow or expensive CI, workflow YAML in .github/workflows, runner minutes, required checks, merge queue, sharding, CI caching, test impact analysis, affected tests, test selection, running or having fewer tests in CI, a CI timeline, or asks to review, refactor, speed up, or cheapen a pipeline, in one repository or across many — even if they don't say "optimize" explicitly.
+description: Audit and optimize GitHub Actions feedback time and runner cost. Use for slow or expensive CI, workflow refactors, required checks, merge queues, sharding, caching, affected tests, or CI timelines. Use run history and ghatrace when available to find the bottleneck and choose the smallest reviewable change that preserves required checks.
 ---
 
 # gha-optimize: GitHub Actions optimization
@@ -15,7 +15,7 @@ Core principle: **optimize the critical path, not the YAML**. Do not start with 
 
 Second principle: **a run stops at its first failure**. Every minute a run spends after its first red job is billed and teaches nothing. Every proposal states where the run stops when something fails, and the baseline measures the minutes that run past the first failure today (`references/fail-fast.md`).
 
-Order of attack (deviating requires explicit justification):
+Common opportunities, grouped by area. Rank them by local evidence and implementation cost:
 
 ```text
 P0 reliability / flakes / hangs on the critical path
@@ -49,6 +49,21 @@ Files in this skill. The working directory is the user's repository, not the ski
 - `scripts/collect_ghatrace.sh`, `scripts/ghatrace_serial.py` — the last runs' `trace.html` pages (written again with `ghatrace run` when expired), and per node across runs: sum, union, concurrency, ceiling, share of runs on the critical path.
 
 ---
+
+## Start with the bottleneck
+
+For a targeted optimization, use this pass first. Use the full procedure for a broad audit or when the first pass leaves competing explanations.
+
+1. **Find the expensive path.** Start with existing `ghatrace` output from go-tools, CI summaries, or comparable Actions jobs. Follow the required check back to the job or wait that drives feedback time. Separately find where runner-minutes accrue. Read only the workflow, actions, and scripts needed to explain those observations. Distinguish queueing, setup, execution, and retries. Check what the repository already optimizes before proposing anything new.
+2. **Estimate the payoff before editing.** For each credible candidate, record the cause, upper bound on savings, realistic latency and runner-minute deltas, and the effort to implement, review, validate, and maintain it. For overlap, subtract remaining dependencies and any new setup or contention. Stop digging when the plausible savings cannot justify the refactor, or when further detail would leave the same next action. Give the evidence and the stop reason. Avoid building a selector, planner, or instrumentation layer until existing evidence shows a material opportunity and a narrower change cannot capture it.
+3. **Move in reviewable steps.** When implementation is requested, propose the highest-value change and apply the smallest reversible slice with one measurable hypothesis. Prefer a change to an existing command, job, or script where it preserves workflow semantics. Keep check names, triggers, and failure propagation intact. Run the full suite whenever affected-test selection is uncertain. Verify correctness first, then compare feedback time and compute cost using equivalent runs. Report any pending measurement with its specific dependency.
+
+If the user supplies an external CI case study, read it and its linked implementation. Treat each technique as a hypothesis. Check the local equivalent, required checks, toolchain, runner constraints, and likely savings before adopting it.
+
+### Continue with partial access
+
+- If `gh` authentication or artifact access fails, try existing local traces, logs, run exports, and summaries first. For public repos, try read-only public Actions data. Use available samples to locate the bottleneck, label estimates and sample limits, and mark missing measurements unavailable. Historical comments can guide the search. Use a scoped local timing when it answers the specific question.
+- If Git has a missing HEAD, a bare configuration, or local edits, inspect the target files and available refs before deciding what is blocked. Continue the audit from readable files. Preserve user edits. If a trusted file base or clear edit boundary is available, use an isolated copy or a focused diff against a saved pre-edit snapshot and verify it against that base. Stop only the edit whose ownership or behavior cannot be established. Ask for the specific missing input after completing independent work.
 
 ## Procedure
 
@@ -100,7 +115,7 @@ python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-data --event merge_group
 python3 "$SKILL_DIR/scripts/ci_timeline.py" <run-url> -o /tmp/trace.json     # a representative run, for Perfetto
 ```
 
-If the repository already runs ghatrace (`rg -l ghatrace .github/workflows`), it also holds what happens inside steps. After Phase 4, collect its last 20 runs and read what runs in sequence (`references/ghatrace.md`):
+If the repository already runs ghatrace (`rg -l ghatrace .github/workflows`), it also holds what happens inside steps. Start with available representative traces of the suspect lane, then collect comparable runs to quantify how often it matters (`references/ghatrace.md`):
 
 ```bash
 "$SKILL_DIR/scripts/collect_ghatrace.sh" -w <workflow> -n 20 -o /tmp/gha-ghatrace
@@ -109,19 +124,19 @@ python3 "$SKILL_DIR/scripts/ghatrace_serial.py" /tmp/gha-ghatrace
 
 Rules:
 
-- At least 20–50 comparable runs per population; more if variance is high. Never conclude from 1–2 runs.
+- Use a small sample to locate a suspect lane. Use 20–50 comparable runs per population to quantify its effect when available, and more if variance is high. Report smaller samples as preliminary.
 - **Do not mix populations**: split by event (`pull_request` / `push` / `merge_group` / `schedule`), workflow, runner type, and matrix. Each event has its own critical path.
 - Read `/tmp/gha-data/protection.json` for required checks and rulesets. If permissions are missing, say so and don't invent it.
 - For failures: `gh run view <id> --log-failed`. Classify as real failure / flake / timeout / network stall / registry error / runner failure / checkout failure. An intermittent failure is a flake only if it repeats historically.
 - **`gh` is read-only**: never cancel runs, re-run, edit secrets/variables, change branch protection or rulesets, trigger workflows, or merge, unless explicitly instructed.
 - Never commit the downloaded JSON.
-- If `gh` is unavailable or lacks permissions: continue with YAML + repo structure and mark every metric as **estimated**.
+- If `gh` is unavailable or lacks permissions, follow **Continue with partial access**.
 
 Command details and special cases: `references/gh-data-collection.md`.
 
 ### Phase 3 — Baseline
 
-Fill this table (per event in focus). Mark each row `measured` or `estimated`:
+Fill this table (per event in focus). Mark each row `measured`, `estimated`, or `unavailable`:
 
 ```text
 PR wait p50 / p90 / max              (duration of the workflow that blocks merge)
@@ -183,9 +198,9 @@ Go through this checklist in order; for each area, read the indicated section of
 
 Anti-patterns that require justification (not automatically wrong): `fetch-depth: 0` everywhere; `actions/cache` without a benchmark; caching `node_modules` with a highly mutable lockfile; `apt install` in every shard; installing the whole monorepo for one package; full migrations per shard; many jobs under 60 s; artifact uploads in required checks; cache writes before releasing the merge; more shards when setup > test time; one test file dominating a shard; no timeouts on git/registry/network; old runs still running after new commits; `fail-fast: false` on a required matrix; `continue-on-error` on a required step; a summary job that passes when a dependency failed; `timeout-minutes` missing or at the 360 default; expensive steps before cheap, frequently failing ones; `paths` filters on a required workflow; a background process started with `&` or `-d` and a sleep loop.
 
-### Phase 6 — Proposals (mandatory format)
+### Phase 6 — Proposals
 
-Order by P0→P8. Each proposal uses **exactly** this structure:
+Rank by expected benefit, confidence, and effort. For a targeted change, summarize the evidence, proposed diff, savings, risk, and validation. For a full audit, use this structure:
 
 ```markdown
 ### <short title> — P<n> — targets: latency | cost | both
@@ -222,7 +237,7 @@ total_runner_cost ≈ number_of_shards × setup_time + test_execution_cost
 PR_wait          ≈ critical_setup + duration_of_slowest_shard
 ```
 
-Reduce setup first, then add shards.
+Account for repeated setup and runner startup before adding shards.
 
 ### Phase 7 — Implementation (only if requested)
 
@@ -230,7 +245,7 @@ One hypothesis per PR. Don't mix runner migration, cache redesign, job consolida
 
 **Acceptance criteria for an optimization PR** (check each before calling it done):
 
-- [ ] The PR references a proposal in the Phase 6 format with a single hypothesis.
+- [ ] The PR records a single hypothesis and how it will be measured.
 - [ ] Invariants preserved: correctness, necessary coverage, determinism, security, reproducibility. No required check removed, no assertions relaxed.
 - [ ] No new flakes: worker/state reuse only with explicit opt-in and teardown.
 - [ ] Every network operation (fetch, registry, apt, docker pull, artifact download) has `timeout-minutes` and/or retry with backoff.
@@ -258,7 +273,7 @@ Never declare success based on the run of the PR that introduces the change. Com
 python3 "$SKILL_DIR/scripts/gha_metrics.py" /tmp/gha-ab --split-at <merge-time-utc>   # ISO-8601 merge time of the change
 ```
 
-Compare at least `p50`, `p90`, `max`, `runner-minutes`, `flake rate`, `slowest shard`, with ≥ 20 runs on each side. Report in the same format as the baseline.
+Compare at least `p50`, `p90`, `max`, `runner-minutes`, `flake rate`, and `slowest shard` where applicable. Use ≥ 20 runs on each side to confirm an improvement. Report earlier results as preliminary and name the remaining evidence needed.
 
 ---
 
@@ -276,13 +291,13 @@ When delivering an analysis (without a PR), use this structure:
 Job table + DAG per event + required/blocking/parallel/post-merge/informational classification.
 
 ## Baseline (n runs, event, period)
-Phase 3 table, each row marked measured/estimated.
+Phase 3 table, each row marked measured, estimated, or unavailable.
 
 ## Critical path
 Which chain defines PR wait; which non-blocking work sits inside it. With ghatrace: what runs in sequence inside the lanes on that chain, each row classified as dependency, shared resource, deliberate, or no reason found (`references/ghatrace.md`).
 
 ## Prioritized opportunities
-Proposals in the Phase 6 format, ordered P0→P8.
+Proposals in the Phase 6 format, ranked by expected benefit, confidence, and effort.
 
 ## Test surface
 What `test_signals.py` and `selection_estimate.py` found, as a reading list for the repository's owners: where to look first and why, duplicates between lanes, hub packages, hidden dependencies. Candidates for deletion name the `test-audit` evidence still missing.
@@ -303,7 +318,7 @@ Use tables and numbers; avoid adjectives ("slow", "quite a lot") wherever a p50 
 
 ## Final decision rule
 
-Before proposing or modifying any workflow, answer:
+For a broad workflow rewrite, answer:
 
 1. What does the user wait today (p50/p90)?
 2. What is the critical path?
@@ -317,4 +332,4 @@ Before proposing or modifying any workflow, answer:
 10. Only then: is more parallelism needed, and does it fit inside existing jobs as parallel steps before it needs new jobs?
 11. How will we prove it improved?
 
-If you can't answer these, you don't have enough information to rewrite the workflow yet: go back to Phase 2.
+For a focused change, answer the questions that could change its expected payoff, correctness, or validation. If a missing answer still changes the decision, collect that evidence or choose a smaller slice.
