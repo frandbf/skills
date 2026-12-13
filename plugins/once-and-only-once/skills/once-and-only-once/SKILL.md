@@ -101,6 +101,18 @@ One row per finding in the slice's issue:
 A slice is done when every contract in it has its row, the ones left included, and its bugs are
 fixed or filed.
 
+## Faster
+
+A slow path is its own slice, with the metric and baseline from before the first slice.
+
+- Find what limits it before changing anything: a profile or a trace of a real run, not a guess.
+  A number nobody can explain is not a result.
+- Change only that limit, then measure again with the same method and the same runs. Report the
+  new p50 and p90 against the baseline.
+- A speedup that changes what the code answers is a bug, not a speedup. The path's tests and its
+  mutation run stay green.
+- Hold the gain: a benchmark or a budget in CI, so the path does not slow down again.
+
 ## Lanes
 
 - Parallel agents on disjoint areas, each in its own worktree from main, pulling from one queue
