@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb code-to-zero d2-diagrams editorial-council website-docs-sync)
+plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb code-to-zero d2-diagrams editorial-council website-docs-sync once-and-only-once)
 
 for plugin in "${plugins[@]}"; do
   claude_manifest="$root/plugins/$plugin/.claude-plugin/plugin.json"

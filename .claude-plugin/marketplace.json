@@ -104,6 +104,15 @@
       },
       "category": "productivity",
       "source": "./plugins/website-docs-sync"
+    },
+    {
+      "name": "once-and-only-once",
+      "description": "Run a whole-repository campaign so every decision is written once and every behavior is tested once, kept that way, with slow paths measured and made faster and the bugs found on the way fixed; reviewed contract by contract from the API down, every finding with evidence",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "development",
+      "source": "./plugins/once-and-only-once"
     }
   ]
 }

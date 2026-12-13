@@ -1,6 +1,6 @@
 # ci-tools — Claude Code and Codex plugin marketplace
 
-Contains eleven plugins:
+Contains twelve plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes, minutes
@@ -57,6 +57,13 @@ Contains eleven plugins:
   before it lands.
 - **editorial-council** — reviews, edits, or drafts articles, blog posts, and newsletters against the
   project's style guide, checks material factual claims, and reports what remains unverified.
+- **once-and-only-once** — runs a whole-repository campaign so every decision is written once and
+  every behavior is tested once, kept that way, with the slow paths measured and made faster and the
+  bugs found on the way fixed. It reviews contract by contract from the API down, one slice read whole
+  by one reader against eight questions, gives each finding a verdict (fix, merge, delete, leave)
+  with formal evidence (a test that fails before and passes after, run twice, or a mutant the old
+  tests miss), and hands the work to the skills above. Progress is bugs fixed, copies merged and
+  overlapping tests merged; size decides nothing.
 
 ## Install (Claude Code)
 
@@ -73,6 +80,7 @@ claude plugin install code-to-zero@ci-tools
 claude plugin install d2-diagrams@ci-tools
 claude plugin install editorial-council@ci-tools
 claude plugin install website-docs-sync@ci-tools
+claude plugin install once-and-only-once@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -90,6 +98,7 @@ Or inside a Claude Code session:
 /plugin install d2-diagrams@ci-tools
 /plugin install editorial-council@ci-tools
 /plugin install website-docs-sync@ci-tools
+/plugin install once-and-only-once@ci-tools
 ```
 
 Then, in any repository with GitHub Actions:
@@ -130,6 +139,7 @@ codex plugin add ui-hill-climb@ci-tools
 codex plugin add code-to-zero@ci-tools
 codex plugin add editorial-council@ci-tools
 codex plugin add website-docs-sync@ci-tools
+codex plugin add once-and-only-once@ci-tools
 ```
 
 Use the same natural-language requests as above. Invoke `test-performance`
@@ -232,6 +242,17 @@ available sources, and reports what remains unverified.
 
 See the [skill](plugins/editorial-council/skills/editorial-council/SKILL.md) for the workflow.
 
+## Once and only once
+
+In any repository, with a goal like "remove duplicated code and make sure nothing is tested twice":
+
+- Claude Code: `/once-and-only-once:once-and-only-once`
+- Codex: `$once-and-only-once`
+
+It delegates to `kiss-yagni-review`, `code-to-zero`, `test-audit`, `test-performance` and
+`gha-optimize`, so install those too. See the
+[skill](plugins/once-and-only-once/skills/once-and-only-once/SKILL.md).
+
 ## Requirements
 
 For **gha-optimize**:
@@ -281,7 +302,8 @@ The `kiss-yagni-review` plugin follows the same layout: manifests at its root an
 `ui-hill-climb`: `SKILL.md`, `references/` (council, review schema, product directions) and
 `scripts/` (`capture.mjs`, `ledger.py`).
 `code-to-zero` follows the same plugin layout and keeps its self-contained reduction workflow in
-`skills/code-to-zero/SKILL.md`.
+`skills/code-to-zero/SKILL.md`. So does `once-and-only-once`, whose `SKILL.md` names the sibling
+skills it hands work to.
 
 ## Validate before pushing
 
@@ -296,6 +318,7 @@ claude plugin validate ./plugins/versions-review
 claude plugin validate ./plugins/ui-hill-climb
 claude plugin validate ./plugins/code-to-zero
 claude plugin validate ./plugins/website-docs-sync
+claude plugin validate ./plugins/once-and-only-once
 task lint
 ```
 
