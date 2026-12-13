@@ -3,7 +3,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb code-to-zero d2-diagrams editorial-council)
+plugins=(gha-optimize test-audit test-performance gha-coverage-summary kiss-yagni-review versions-review ui-hill-climb code-to-zero d2-diagrams editorial-council website-docs-sync)
 
 for plugin in "${plugins[@]}"; do
   claude_manifest="$root/plugins/$plugin/.claude-plugin/plugin.json"
@@ -33,6 +33,7 @@ python3 -m py_compile "$ui/scripts/ledger.py"
 jq -e '.properties.scores and .properties.pairs' "$ui/references/review.schema.json" >/dev/null
 python3 -B "$root/plugins/gha-optimize/skills/gha-optimize/scripts/selection_test.py" 2>&1 | tail -n 1 | grep -qx OK
 bash -n "$root/plugins/d2-diagrams/skills/d2-diagrams/scripts/render.sh"
+bash -n "$root/plugins/website-docs-sync/skills/website-docs-sync/scripts/inline_commands.sh"
 ! rg -F '"${CLAUDE_PLUGIN_ROOT}"/skills/' "$root/plugins" --glob 'SKILL.md'
 
 if command -v claude >/dev/null; then

@@ -1,6 +1,6 @@
 # ci-tools — Claude Code and Codex plugin marketplace
 
-Contains ten plugins:
+Contains eleven plugins:
 
 - **gha-optimize** — analyzes and optimizes GitHub Actions workflows: it pulls real run history with `gh`,
   builds a baseline (p50/p90 PR wait, runner-minutes, per-phase breakdown, slowest shard, flakes, minutes
@@ -49,6 +49,12 @@ Contains ten plugins:
 - **code-to-zero** — reduces production code by repeatedly attempting coherent deletions, retaining
   only changes supported by the existing behavior oracle. It preserves observable behavior and never
   creates, changes, skips, or removes tests: test work belongs to **test-audit**.
+- **website-docs-sync** — brings the Spinbox documentation site (spin-stack/website) up to a spin
+  release, usually the one the installed `spin` reports: moves the pin on the sync branch, regenerates
+  the reference, fixes the tooling when refgen fails before the pages, sorts refgen's findings into
+  hard failures and stale reads, fans the pages out to agents on disjoint files, checks every inline
+  `spin` command in the prose against the real binary, and verifies each change against the source
+  before it lands.
 - **editorial-council** — reviews, edits, or drafts articles, blog posts, and newsletters against the
   project's style guide, checks material factual claims, and reports what remains unverified.
 
@@ -66,6 +72,7 @@ claude plugin install ui-hill-climb@ci-tools
 claude plugin install code-to-zero@ci-tools
 claude plugin install d2-diagrams@ci-tools
 claude plugin install editorial-council@ci-tools
+claude plugin install website-docs-sync@ci-tools
 ```
 
 Or inside a Claude Code session:
@@ -82,6 +89,7 @@ Or inside a Claude Code session:
 /plugin install code-to-zero@ci-tools
 /plugin install d2-diagrams@ci-tools
 /plugin install editorial-council@ci-tools
+/plugin install website-docs-sync@ci-tools
 ```
 
 Then, in any repository with GitHub Actions:
@@ -121,6 +129,7 @@ codex plugin add versions-review@ci-tools
 codex plugin add ui-hill-climb@ci-tools
 codex plugin add code-to-zero@ci-tools
 codex plugin add editorial-council@ci-tools
+codex plugin add website-docs-sync@ci-tools
 ```
 
 Use the same natural-language requests as above. Invoke `test-performance`
@@ -187,6 +196,16 @@ In a spin-stack checkout (one directory per repository), ask "are there updates?
 It needs Go (each repository pins `go tool versions` in its go.mod), `gh` logged in (the GitHub
 release checks borrow its token; seven repositories at once are past the anonymous limit), `git` and
 Task. See the [skill](plugins/versions-review/skills/versions-review/SKILL.md).
+
+## Website docs against a spin release
+
+In a spin-stack checkout with the website and a `spin` binary, ask "is the documentation current?" or run:
+
+- Claude Code: `/website-docs-sync:website-docs-sync`
+- Codex: `$website-docs-sync`
+
+It needs Go, `gh` logged in with read access to spin, `git`, Task and the `spin` binary. See the
+[skill](plugins/website-docs-sync/skills/website-docs-sync/SKILL.md).
 
 ## UI hill climbing
 
@@ -276,6 +295,7 @@ claude plugin validate ./plugins/kiss-yagni-review
 claude plugin validate ./plugins/versions-review
 claude plugin validate ./plugins/ui-hill-climb
 claude plugin validate ./plugins/code-to-zero
+claude plugin validate ./plugins/website-docs-sync
 task lint
 ```
 

@@ -95,6 +95,15 @@
       },
       "category": "productivity",
       "source": "./plugins/editorial-council"
+    },
+    {
+      "name": "website-docs-sync",
+      "description": "Bring the Spinbox docs site up to a spin release: move the pin, regenerate the reference, sort refgen's findings, fix pages by section with agents, check inline commands against the real binary, and land it on the sync PR",
+      "author": {
+        "name": "spin-stack"
+      },
+      "category": "productivity",
+      "source": "./plugins/website-docs-sync"
     }
   ]
 }
