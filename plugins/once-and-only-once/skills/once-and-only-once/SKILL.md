@@ -80,7 +80,7 @@ answer.
 
 ## Verdicts and evidence
 
-One row per finding on the slice's sheet in the tracker, and in the slice's issue:
+One row per finding on the slice's sheet in the tracker; the slice's issue links to it:
 
 | Verdict | Needs | Ships as |
 |---|---|---|
@@ -149,11 +149,9 @@ prune build-cache entries older than a day.
 
 ## Report
 
-The report is the tracker, a workbook laid out as [references/tracker.md](references/tracker.md)
-says: a Slices sheet first, with the headline figures and one row per slice, then one sheet per
-slice with one row per finding (ID, Verdict, Status, Finding, Evidence, Issue, PR, Closing
-evidence, Files), so each item can be followed to its close. Keep it current as rows move, and
-end each step with its link and what changed.
+The report is the tracker ([references/tracker.md](references/tracker.md)), so each item can be
+followed to its close. Keep it current as rows move, and end each step with its link and what
+changed.
 
 Overall: bugs fixed, copies merged, overlapping tests merged, and each slow path's metric against
 its baseline. Lines only when asked.
