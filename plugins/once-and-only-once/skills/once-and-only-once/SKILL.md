@@ -34,7 +34,8 @@ do the work.
 ## Before the first slice
 
 1. Open one campaign issue: the goal above, a checklist of slices, and the measures. Every PR says
-   `Part of #N`.
+   `Part of #N`. Make the campaign tracker ([references/tracker.md](references/tracker.md)) and
+   link it from the issue.
 2. Stop growth before removing anything. A CI check compares the branch with main per area,
    production and tests apart, and fails when an area grows unless a commit carries a
    `Grows: <area> <code|tests> <lines> <why>` trailer. Without it, what is removed comes back
@@ -79,7 +80,7 @@ answer.
 
 ## Verdicts and evidence
 
-One row per finding in the slice's issue:
+One row per finding on the slice's sheet in the tracker, and in the slice's issue:
 
 | Verdict | Needs | Ships as |
 |---|---|---|
@@ -148,5 +149,11 @@ prune build-cache entries older than a day.
 
 ## Report
 
-Per slice: its rows (verdict, evidence, PR or issue). Overall: bugs fixed, copies merged,
-overlapping tests merged, and each slow path's metric against its baseline. Lines only when asked.
+The report is the tracker, a workbook laid out as [references/tracker.md](references/tracker.md)
+says: a Slices sheet first, with the headline figures and one row per slice, then one sheet per
+slice with one row per finding (ID, Verdict, Status, Finding, Evidence, Issue, PR, Closing
+evidence, Files), so each item can be followed to its close. Keep it current as rows move, and
+end each step with its link and what changed.
+
+Overall: bugs fixed, copies merged, overlapping tests merged, and each slow path's metric against
+its baseline. Lines only when asked.
