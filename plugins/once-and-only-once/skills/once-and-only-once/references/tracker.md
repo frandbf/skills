@@ -7,11 +7,9 @@ one row per finding, so every item can be followed from the finding to its closi
 - Make it before the first slice, link it from the campaign issue, and update it as each row
   moves. It is the report and the one place the rows live: issues and the chat summary link to
   it.
-- Publish it as a Claude Sheet: create it with the Artifact tool's Sheets type and write it
-  through the Claude Docs connector, after reading its `topic.sheets` and
-  `topic.sheets-building` guides. Where the host has no Sheets, write an `.xlsx` with the same
-  sheets, columns, formulas and dropdowns. The formulas below use whole columns (`A:A`), which
-  both read the same.
+- Use the spreadsheet the host can share (a Claude Sheet, a Google Sheet); where it has none, an
+  `.xlsx`. The layout below is the same in any of them, and its formulas use whole columns
+  (`A:A`) so every one reads them alike.
 - Labels, values and dropdown options are in English, whatever language the conversation is in.
 - A row is never deleted. It changes status. A finding outside the slice goes on the sheet of the
   slice that will touch it, or stays open where it was found with a note saying where it goes.
